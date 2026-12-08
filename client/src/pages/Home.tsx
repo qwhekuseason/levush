@@ -8,6 +8,8 @@ import Reveal from '@/components/Reveal';
 import ShowcaseVideo from '@/components/ShowcaseVideo';
 import CinematicIntro from '@/components/CinematicIntro';
 import VerseToGarment from '@/components/VerseToGarment';
+import RunwayLooks, { buildLooks } from '@/components/runway/RunwayLooks';
+import { useMemo } from 'react';
 import { ArrowRight, StarIcon } from '@/components/icons';
 import type { HomeSectionKey } from '@/types';
 
@@ -25,6 +27,9 @@ export default function Home() {
     const list = [...new Set([...fromProducts, ...fallback])].slice(0, 6);
     return list.map((src) => src.replace(/\.webp$/, '-640.webp'));
   })();
+
+  // "Try the Look" runway: one look per studio model photo (the tee they wear + pairings).
+  const runwayLooks = useMemo(() => buildLooks(products), [products]);
 
   // Studio shot, used when a product has no model photo yet.
   const STUDIO = '/assets/models/IMG_2763.webp';
@@ -364,61 +369,94 @@ export default function Home() {
         />
       )}
 
-      {/* ───────────── Hero: headline + lookbook film ───────────── */}
-      <section className="relative overflow-hidden md:min-h-[88vh] lg:min-h-[92vh]">
-        <div className="grid md:min-h-[88vh] md:grid-cols-2 lg:min-h-[92vh]">
-          {/* Left — Typography & CTA */}
-          <div className="relative z-10 flex flex-col justify-center p-8 sm:p-12 lg:p-16">
-            {/* Subtle ambient glow */}
-            <div className="absolute -left-[20%] top-[10%] h-[60%] w-[60%] animate-pulse-slow rounded-full bg-gold/15 mix-blend-multiply blur-[100px]" />
+      {/* ───────────── Hero: headline + cinematic 3D runway ───────────── */}
+      {runwayLooks.length >= 2 ? (
+        <RunwayLooks
+          looks={runwayLooks}
+          heroSlot={
+            <div className="relative z-10 flex flex-col justify-center p-8 sm:p-12 lg:p-16">
+              {/* Subtle ambient glow */}
+              <div className="pointer-events-none absolute -left-[20%] top-[10%] h-[60%] w-[60%] animate-pulse-slow rounded-full bg-gold/15 mix-blend-multiply blur-[100px]" />
 
-            <div className="relative z-10 max-w-lg animate-fade-up">
-              {heroText.eyebrow && <p className="eyebrow mb-5">{heroText.eyebrow}</p>}
-              <h1 className="uppercase leading-[0.9]">
-                <span className="block font-display text-5xl font-black text-bone sm:text-6xl lg:text-7xl xl:text-8xl">
-                  {heroText.title}
-                </span>
-                {accentLast && (
-                  <span className="mt-1 block font-sans text-3xl font-light tracking-[0.12em] text-bone/80 sm:text-4xl lg:text-5xl">
-                    {accentLead && `${accentLead} `}
-                    <span className="font-display font-bold italic tracking-normal text-gold">{accentLast}</span>
+              <div className="relative z-10 max-w-lg animate-fade-up">
+                {heroText.eyebrow && <p className="eyebrow mb-5">{heroText.eyebrow}</p>}
+                <h1 className="uppercase leading-[0.9]">
+                  <span className="block font-display text-5xl font-black text-bone sm:text-6xl lg:text-7xl xl:text-8xl">
+                    {heroText.title}
                   </span>
+                  {accentLast && (
+                    <span className="mt-1 block font-sans text-3xl font-light tracking-[0.12em] text-bone/80 sm:text-4xl lg:text-5xl">
+                      {accentLead && `${accentLead} `}
+                      <span className="font-display font-bold italic tracking-normal text-gold">{accentLast}</span>
+                    </span>
+                  )}
+                </h1>
+                {heroText.subtitle && (
+                  <p className="mt-6 max-w-md text-lg leading-relaxed text-bone/55">{heroText.subtitle}</p>
                 )}
-              </h1>
-              {heroText.subtitle && (
-                <p className="mt-6 max-w-md text-lg leading-relaxed text-bone/55">{heroText.subtitle}</p>
-              )}
-              <div className="mt-9 flex flex-wrap items-center gap-4">
-                <Link to="/shop" className="btn-primary">
-                  Shop Now
-                  <ArrowRight width={18} height={18} />
-                </Link>
-                <Link to="/about" className="btn-outline">
-                  Our Story
-                </Link>
-              </div>
-
-              <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-bone/45">
-                <div className="flex items-center gap-1.5">
-                  <span className="flex text-gold">
-                    {[...Array(5)].map((_, i) => (
-                      <StarIcon key={i} width={15} height={15} />
-                    ))}
-                  </span>
-                  <span>Loved across Ghana</span>
+                <div className="mt-9 flex flex-wrap items-center gap-4">
+                  <Link to="/shop" className="btn-primary">
+                    Shop Now
+                    <ArrowRight width={18} height={18} />
+                  </Link>
+                  <Link to="/about" className="btn-outline">
+                    Our Story
+                  </Link>
                 </div>
-                <span className="hidden h-4 w-px bg-bone/15 sm:block" />
-                <span>{settings.freeShippingThreshold > 0 ? `Free delivery over ${formatPrice(settings.freeShippingThreshold)}` : 'Delivery across Ghana'}</span>
+
+                <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-bone/45">
+                  <div className="flex items-center gap-1.5">
+                    <span className="flex text-gold">
+                      {[...Array(5)].map((_, i) => (
+                        <StarIcon key={i} width={15} height={15} />
+                      ))}
+                    </span>
+                    <span>Loved across Ghana</span>
+                  </div>
+                  <span className="hidden h-4 w-px bg-bone/15 sm:block" />
+                  <span>{settings.freeShippingThreshold > 0 ? `Free delivery over ${formatPrice(settings.freeShippingThreshold)}` : 'Delivery across Ghana'}</span>
+                </div>
               </div>
             </div>
+          }
+        />
+      ) : (
+        <section className="relative overflow-hidden md:min-h-[88vh] lg:min-h-[92vh]">
+          <div className="grid md:min-h-[88vh] md:grid-cols-2 lg:min-h-[92vh]">
+            <div className="relative z-10 flex flex-col justify-center p-8 sm:p-12 lg:p-16">
+              <div className="relative z-10 max-w-lg animate-fade-up">
+                {heroText.eyebrow && <p className="eyebrow mb-5">{heroText.eyebrow}</p>}
+                <h1 className="uppercase leading-[0.9]">
+                  <span className="block font-display text-5xl font-black text-bone sm:text-6xl lg:text-7xl xl:text-8xl">
+                    {heroText.title}
+                  </span>
+                  {accentLast && (
+                    <span className="mt-1 block font-sans text-3xl font-light tracking-[0.12em] text-bone/80 sm:text-4xl lg:text-5xl">
+                      {accentLead && `${accentLead} `}
+                      <span className="font-display font-bold italic tracking-normal text-gold">{accentLast}</span>
+                    </span>
+                  )}
+                </h1>
+                {heroText.subtitle && (
+                  <p className="mt-6 max-w-md text-lg leading-relaxed text-bone/55">{heroText.subtitle}</p>
+                )}
+                <div className="mt-9 flex flex-wrap items-center gap-4">
+                  <Link to="/shop" className="btn-primary">
+                    Shop Now
+                    <ArrowRight width={18} height={18} />
+                  </Link>
+                  <Link to="/about" className="btn-outline">
+                    Our Story
+                  </Link>
+                </div>
+              </div>
+            </div>
+            <div className="relative w-full md:h-full">
+              <ShowcaseVideo hero className="mx-auto max-h-[85vh] w-full max-w-[480px] md:max-h-none md:max-w-none" />
+            </div>
           </div>
-
-          {/* Right — the lookbook film (portrait cut on phones, landscape on tablets/laptops) */}
-          <div className="relative w-full md:h-full">
-            <ShowcaseVideo hero className="mx-auto max-h-[85vh] w-full max-w-[480px] md:max-h-none md:max-w-none" />
-          </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {sections
         .filter((sec) => sec.visible)

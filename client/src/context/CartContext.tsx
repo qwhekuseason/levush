@@ -24,7 +24,8 @@ interface CartContextValue {
   hasUnavailable: boolean;
   openCart: () => void;
   closeCart: () => void;
-  addItem: (product: Product, color: ColorwayName, size: string, quantity?: number) => void;
+  /** `silent` adds without sliding the cart drawer open (e.g. styling a look piece by piece). */
+  addItem: (product: Product, color: ColorwayName, size: string, quantity?: number, opts?: { silent?: boolean }) => void;
   removeItem: (lineId: string) => void;
   setQuantity: (lineId: string, quantity: number) => void;
   /** +1 / -1 from the current value (safe for rapid taps); 0 removes the line */
@@ -81,7 +82,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   );
 
   const addItem = useCallback(
-    (product: Product, color: ColorwayName, size: string, quantity = 1) => {
+    (product: Product, color: ColorwayName, size: string, quantity = 1, opts?: { silent?: boolean }) => {
       const lineId = `${product.id}-${color}-${size}`;
       setItems((prev) => {
         const existing = prev.find((i) => i.id === lineId);
@@ -106,7 +107,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
           },
         ];
       });
-      setIsOpen(true);
+      if (!opts?.silent) setIsOpen(true);
     },
     [maxQty]
   );

@@ -41,6 +41,9 @@ export default function AdminHomepage() {
   const setIntro = (patch: Partial<HomepageSettings['intro']>) => edit({ intro: { ...form.intro, ...patch } });
   const storyProduct = products.find((p) => p.id === form.story.productId);
   const setStory = (patch: Partial<HomepageSettings['story']>) => edit({ story: { ...form.story, ...patch } });
+  const storyVisible = form.sections.find((s) => s.key === 'story')?.visible ?? true;
+  const setStoryVisible = (visible: boolean) =>
+    edit({ sections: form.sections.map((s) => (s.key === 'story' ? { ...s, visible } : s)) });
   const moveSection = (i: number, dir: -1 | 1) => {
     const next = [...form.sections];
     [next[i], next[i + dir]] = [next[i + dir], next[i]];
@@ -151,10 +154,22 @@ export default function AdminHomepage() {
 
       {/* From Verse to Garment */}
       <section className="card-surface p-6">
-        <h3 className="heading-serif mb-1 text-lg text-bone">From Verse to Garment</h3>
+        <div className="mb-1 flex flex-wrap items-center justify-between gap-3">
+          <h3 className="heading-serif text-lg text-bone">From Verse to Garment</h3>
+          <label className="flex items-center gap-2 text-sm text-bone/80">
+            <input
+              type="checkbox"
+              checked={storyVisible}
+              onChange={(e) => setStoryVisible(e.target.checked)}
+              className="h-4 w-4 accent-gold"
+            />
+            Show on homepage
+          </label>
+        </div>
         <p className="mb-5 text-xs text-bone/45">
           A scroll story in four chapters: the verse writes itself, lands on the shirt, the camera moves in on the print, then the piece is revealed on a model with a Shop button. Uses the product’s main photo and its model photo.
         </p>
+        <div className={classNames(!storyVisible && 'opacity-50 transition-opacity')}>
         <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
           <div className="sm:col-span-2">
             <label htmlFor="hp-story-product" className="mb-1.5 block text-xs font-medium text-bone/70">Product</label>
@@ -221,6 +236,7 @@ export default function AdminHomepage() {
               }}
             />
           ))}
+        </div>
         </div>
       </section>
 
