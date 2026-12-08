@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import Logo from '@/components/Logo';
 import { CartIcon, CloseIcon, MenuIcon, UserIcon } from '@/components/icons';
@@ -26,6 +25,7 @@ export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
+  const menuRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -36,35 +36,39 @@ export default function Navbar() {
 
   useEffect(() => {
     setMobileOpen(false);
-  }, [location.pathname]);
+  }, [location.key]);
 
-  // Drawer open: lock page scroll, close on Escape, focus the close button.
-  const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    if (!mobileOpen) return;
+    const menu = menuRef.current;
+    if (!mobileOpen || !menu) return;
+
+    const desktop = window.matchMedia('(min-width: 768px)');
+    if (desktop.matches) {
+      setMobileOpen(false);
+      return;
+    }
+
     const prev = document.body.style.overflow;
+    const closeOnDesktop = () => setMobileOpen(false);
+    menu.showModal();
     document.body.style.overflow = 'hidden';
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMobileOpen(false);
-    window.addEventListener('keydown', onKey);
-    const t = window.setTimeout(() => closeRef.current?.focus(), 50);
+    desktop.addEventListener('change', closeOnDesktop);
     return () => {
       document.body.style.overflow = prev;
-      window.removeEventListener('keydown', onKey);
-      window.clearTimeout(t);
+      desktop.removeEventListener('change', closeOnDesktop);
+      if (menu.open) menu.close();
     };
   }, [mobileOpen]);
 
   return (
     <header
       className={classNames(
-        'site-header fixed inset-x-0 top-0 z-50 transition-all duration-500',
-        scrolled
-          ? 'border-b border-bone/10 bg-ink-800/70 backdrop-blur-xl shadow-[0_4px_30px_rgba(0,0,0,0.5)]'
-          : 'border-b border-transparent bg-transparent'
+        'site-header fixed inset-x-0 top-0 z-50 border-b border-bone/10 transition-colors duration-200',
+        scrolled ? 'bg-[#f7f2e9]/95 backdrop-blur-md' : 'bg-[#f7f2e9]'
       )}
     >
       {showAnnouncement && (
-        <div className="flex h-9 items-center justify-center bg-gold px-4 text-center text-xs font-semibold tracking-wide text-ink">
+        <div className="flex h-9 items-center justify-center bg-gold px-4 text-center text-xs font-semibold tracking-wide text-[#1d1917]">
           {announcement.link ? (
             <Link to={announcement.link} className="truncate hover:underline underline-offset-2">
               {announcement.text} →
@@ -74,18 +78,19 @@ export default function Navbar() {
           )}
         </div>
       )}
-      <nav className="container-site flex h-16 items-center justify-between md:h-20">
-        <Logo />
+      <nav className="container-site grid h-16 grid-cols-[1fr_auto] items-center md:h-20 md:grid-cols-[1fr_auto_1fr]" aria-label="Main navigation">
+        <Logo className="justify-self-start" />
 
-        <ul className="hidden items-center gap-8 md:flex">
+        <ul className="hidden items-center gap-4 md:flex lg:gap-8">
           {links.map((l) => (
             <li key={l.to}>
               <NavLink
                 to={l.to}
+                end={l.to === '/'}
                 className={({ isActive }) =>
                   classNames(
-                    'text-sm font-medium tracking-wide transition-colors',
-                    isActive ? 'text-gold' : 'text-bone/75 hover:text-bone'
+                    'inline-flex min-h-11 items-center whitespace-nowrap border-y-2 border-t-transparent text-sm font-semibold transition-colors',
+                    isActive ? 'border-b-gold text-bone' : 'border-b-transparent text-bone/70 hover:text-bone'
                   )
                 }
               >
@@ -95,10 +100,10 @@ export default function Navbar() {
           ))}
         </ul>
 
-        <div className="flex items-center gap-1">
+        <div className="flex items-center justify-self-end sm:gap-1">
           <Link
             to="/saved"
-            className="group relative rounded-full p-2.5 text-bone/70 transition-all duration-200 hover:bg-bone/8 hover:text-bone"
+            className="relative grid size-11 place-items-center text-bone/80 transition-colors hover:bg-bone/5 hover:text-bone"
             aria-label={saved.length ? `Saved pieces (${saved.length})` : 'Saved pieces'}
           >
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
@@ -111,27 +116,29 @@ export default function Navbar() {
             )}
           </Link>
           <Link
-            to={user ? "/account" : "/signin"}
-            className="group relative rounded-full p-2.5 text-bone/70 transition-all duration-200 hover:bg-bone/8 hover:text-bone"
+            to={user ? '/account' : '/signin'}
+            className="grid size-11 place-items-center text-bone/80 transition-colors hover:bg-bone/5 hover:text-bone"
             aria-label="Account"
           >
             <UserIcon width={22} height={22} strokeWidth={1.5} />
           </Link>
           <button
+            type="button"
             onClick={openCart}
-            className="group relative rounded-full p-2.5 text-bone/70 transition-all duration-200 hover:bg-bone/8 hover:text-bone"
+            className="relative grid size-11 place-items-center text-bone/80 transition-colors hover:bg-bone/5 hover:text-bone"
             aria-label="Open cart"
           >
             <CartIcon width={22} height={22} strokeWidth={1.5} />
             {count > 0 && (
-              <span className="absolute -right-0.5 -top-0.5 grid h-[18px] w-[18px] place-items-center rounded-full bg-gold text-[10px] font-bold text-ink shadow-sm">
+              <span className="absolute -right-0.5 -top-0.5 grid h-[18px] w-[18px] place-items-center rounded-full bg-gold text-[10px] font-bold text-bone">
                 {count}
               </span>
             )}
           </button>
           <button
+            type="button"
             onClick={() => setMobileOpen(true)}
-            className="rounded-full p-2.5 text-bone/80 transition hover:bg-bone/5 hover:text-bone md:hidden"
+            className="grid size-11 place-items-center text-bone/80 transition-colors hover:bg-bone/5 hover:text-bone md:hidden"
             aria-label="Menu"
             aria-haspopup="dialog"
             aria-expanded={mobileOpen}
@@ -142,98 +149,53 @@ export default function Navbar() {
         </div>
       </nav>
 
-      {/* Mobile menu: a drawer sliding in from the right. Rendered at page level
-          because the header's backdrop blur would otherwise trap a fixed panel inside it. */}
-      {typeof document !== 'undefined' &&
-        createPortal(
-          <div
-            className="fixed inset-0 z-[60] md:hidden"
-            aria-hidden={!mobileOpen}
-            style={{ visibility: mobileOpen ? 'visible' : 'hidden', transition: mobileOpen ? 'none' : 'visibility 0s linear .35s' }}
-          >
-            {/* backdrop */}
-            <div
-              className="absolute inset-0 bg-black/40 backdrop-blur-[2px] transition-opacity duration-300"
-              style={{ opacity: mobileOpen ? 1 : 0 }}
+      <dialog
+        id="mobile-menu"
+        ref={menuRef}
+        aria-label="Menu"
+        onClose={() => setMobileOpen(false)}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) setMobileOpen(false);
+        }}
+        className="fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-none w-[min(88vw,26rem)] max-w-none bg-[#f7f2e9] text-bone backdrop:bg-[#1d1917]/45 motion-safe:open:animate-fade-in"
+      >
+        <div className="flex h-full flex-col">
+          <div className="flex h-16 shrink-0 items-center justify-between border-b border-bone/15 px-6">
+            <span className="eyebrow">Menu</span>
+            <button
+              type="button"
               onClick={() => setMobileOpen(false)}
-            />
-            {/* panel */}
-            <aside
-              id="mobile-menu"
-              role="dialog"
-              aria-modal="true"
-              aria-label="Menu"
-              className="absolute inset-y-0 right-0 flex w-[84%] max-w-sm flex-col bg-ink shadow-2xl transition-transform duration-[350ms] ease-[cubic-bezier(.22,1,.36,1)]"
-              style={{ transform: mobileOpen ? 'translateX(0)' : 'translateX(100%)' }}
+              className="grid size-11 place-items-center hover:bg-bone/5"
+              aria-label="Close menu"
             >
-              <div className="flex h-16 items-center justify-between border-b border-bone/10 px-6">
-                <span className="eyebrow">Menu</span>
-                <button
-                  ref={closeRef}
-                  onClick={() => setMobileOpen(false)}
-                  className="grid h-10 w-10 place-items-center rounded-full text-bone/70 transition hover:bg-bone/5 hover:text-bone"
-                  aria-label="Close menu"
-                >
-                  <CloseIcon />
-                </button>
-              </div>
+              <CloseIcon />
+            </button>
+          </div>
 
-              <nav className="flex-1 overflow-y-auto px-6 py-6" aria-label="Main">
-                <ul className="space-y-1">
-                  {links.map((l, i) => (
-                    <li
-                      key={l.to}
-                      className="transition-all duration-500"
-                      style={{
-                        opacity: mobileOpen ? 1 : 0,
-                        transform: mobileOpen ? 'none' : 'translateX(24px)',
-                        transitionDelay: mobileOpen ? `${120 + i * 50}ms` : '0ms',
-                      }}
-                    >
-                      <NavLink
-                        to={l.to}
-                        end={l.to === '/'}
-                        className={({ isActive }) =>
-                          classNames(
-                            'flex items-center justify-between rounded-xl px-3 py-3 font-serif text-2xl transition-colors',
-                            isActive ? 'bg-gold/10 text-gold' : 'text-bone hover:bg-bone/5'
-                          )
-                        }
-                      >
-                        {l.label}
-                        <span aria-hidden="true" className="text-base text-bone/30">→</span>
-                      </NavLink>
-                    </li>
-                  ))}
-                </ul>
+          <nav aria-label="Mobile navigation" className="flex-1 overflow-y-auto px-6 py-7">
+            <ul className="divide-y divide-bone/15 border-y border-bone/15">
+              {links.map((link) => (
+                <li key={link.to}>
+                  <NavLink
+                    to={link.to}
+                    end={link.to === '/'}
+                    className="flex items-center justify-between py-3 text-2xl font-bold tracking-tight hover:text-[#ab291c] aria-[current=page]:text-[#ab291c]"
+                  >
+                    {link.label}
+                    <span aria-hidden="true" className="text-base">→</span>
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
 
-                <div className="mt-8 border-t border-bone/10 pt-6">
-                  <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-widest text-bone/40">Your Levush</p>
-                  <ul className="space-y-0.5 text-sm">
-                    <li>
-                      <Link to="/saved" className="flex justify-between rounded-lg px-3 py-2.5 text-bone/80 hover:bg-bone/5 hover:text-bone">
-                        Saved pieces {saved.length > 0 && <span className="rounded-full bg-bone px-2 text-xs font-bold text-ink">{saved.length}</span>}
-                      </Link>
-                    </li>
-                    <li>
-                      <Link to="/track" className="block rounded-lg px-3 py-2.5 text-bone/80 hover:bg-bone/5 hover:text-bone">Track your order</Link>
-                    </li>
-                    <li>
-                      <Link to={user ? '/account' : '/signin'} className="block rounded-lg px-3 py-2.5 text-bone/80 hover:bg-bone/5 hover:text-bone">
-                        {user ? 'My account' : 'Sign in'}
-                      </Link>
-                    </li>
-                  </ul>
-                </div>
-              </nav>
-
-              <div className="border-t border-bone/10 px-6 py-5 text-xs text-bone/45">
-                Faith, worn. · Scripture streetwear from Ghana
-              </div>
-            </aside>
-          </div>,
-          document.body
-        )}
+            <ul className="mt-7 space-y-1 text-sm font-medium">
+              <li><Link to="/saved" className="flex min-h-11 items-center justify-between hover:underline">Saved pieces {saved.length > 0 && <span>{saved.length}</span>}</Link></li>
+              <li><Link to="/track" className="flex min-h-11 items-center hover:underline">Track your order</Link></li>
+              <li><Link to={user ? '/account' : '/signin'} className="flex min-h-11 items-center hover:underline">{user ? 'My account' : 'Sign in'}</Link></li>
+            </ul>
+          </nav>
+        </div>
+      </dialog>
     </header>
   );
 }

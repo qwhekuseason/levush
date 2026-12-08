@@ -33,8 +33,8 @@ export default function Reveal({ children, className, delay = 0 }: RevealProps) 
       ref={ref}
       style={{ transitionDelay: `${delay}ms` }}
       className={classNames(
-        'transition-all duration-700 ease-out',
-        shown ? 'translate-y-0 opacity-100' : 'translate-y-6 opacity-0',
+        'motion-safe:transition-[transform,opacity] motion-safe:duration-300 ease-out',
+        !shown && 'motion-safe:translate-y-2 motion-safe:opacity-0',
         className
       )}
     >

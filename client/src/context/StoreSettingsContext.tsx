@@ -35,7 +35,16 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
       notes: ['Heavyweight cotton that holds its shape', 'Soft-hand print that won’t crack', 'Cut and finished for everyday wear'],
     },
     featuredIds: [],
-    sections: (['marquee', 'featured', 'story', 'lookbook', 'collections', 'promise', 'testimonials', 'cta'] as const).map((key) => ({ key, visible: true })),
+    sections: [
+      { key: 'featured', visible: true },
+      { key: 'collections', visible: true },
+      { key: 'story', visible: true },
+      { key: 'lookbook', visible: true },
+      { key: 'testimonials', visible: true },
+      { key: 'promise', visible: true },
+      { key: 'marquee', visible: false },
+      { key: 'cta', visible: false },
+    ],
   },
 };
 

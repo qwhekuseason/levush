@@ -7,12 +7,12 @@ import { classNames, productImage } from '@/lib/format';
 import type { HomeSectionKey, HomepageSettings } from '@/types';
 
 const SECTION_INFO: Record<HomeSectionKey, { name: string; desc: string }> = {
-  marquee: { name: 'Verse strip', desc: 'Scripture quotes under the hero' },
+  marquee: { name: 'Verse strip', desc: 'A row of scripture quotes' },
   featured: { name: 'New & Noted', desc: 'Your picked products' },
-  story: { name: 'From Verse to Garment', desc: 'Scroll story: verse → shirt → fabric → on a model' },
-  lookbook: { name: 'Studio Lookbook', desc: 'Model photo grid' },
-  collections: { name: 'Collections', desc: 'Statement and Remix cards' },
-  promise: { name: 'Promise band', desc: 'Premium cotton · Made with intention · Wear the Word' },
+  story: { name: 'From Verse to Garment', desc: 'A featured verse and the garment it inspired' },
+  lookbook: { name: 'Studio Lookbook', desc: 'An editorial studio portrait' },
+  collections: { name: 'Collections', desc: 'Links to Statement and Remix' },
+  promise: { name: 'The Levush promise', desc: 'Brand values above testimonials and store service links' },
   testimonials: { name: 'Testimonials', desc: 'Customer quotes' },
   cta: { name: 'Closing banner', desc: '“Wear the Word with us” call to action' },
 };
@@ -97,12 +97,12 @@ export default function AdminHomepage() {
       {/* Hero */}
       <section className="card-surface p-6">
         <h3 className="heading-serif mb-1 text-lg text-bone">Hero text</h3>
-        <p className="mb-5 text-xs text-bone/45">The headline beside the video at the top of the homepage.</p>
+        <p className="mb-5 text-xs text-bone/45">The headline beside the opening studio portrait.</p>
         <div className="grid gap-4 sm:grid-cols-2">
           {([
             ['eyebrow', 'Small line above', 'Faith, worn.', 40],
             ['title', 'Headline (line 1)', 'Wear What', 40],
-            ['accent', 'Line 2 (last word highlighted)', 'You Believe', 30],
+            ['accent', 'Headline (line 2)', 'You Believe', 30],
           ] as const).map(([k, label, ph, max]) => (
             <div key={k}>
               <label htmlFor={`hp-${k}`} className="mb-1.5 block text-xs font-medium text-bone/70">{label}</label>
@@ -117,38 +117,25 @@ export default function AdminHomepage() {
         <div className="mt-5 rounded-xl bg-ink-800 p-5">
           <p className="mb-2 text-[11px] uppercase tracking-widest text-bone/35">Preview</p>
           {form.hero.eyebrow && <p className="eyebrow mb-2">{form.hero.eyebrow}</p>}
-          <p className="font-display text-3xl font-black uppercase leading-none text-bone">{form.hero.title}</p>
-          <p className="mt-1 text-xl font-light uppercase tracking-[0.12em] text-bone/80">
-            {form.hero.accent.trim().split(/\s+/).slice(0, -1).join(' ')}{' '}
-            <span className="font-display font-bold italic tracking-normal text-gold">{form.hero.accent.trim().split(/\s+/).pop()}</span>
-          </p>
+          <p className="font-display text-3xl font-bold leading-none tracking-tight text-bone">{form.hero.title}</p>
+          <p className="font-display text-3xl font-bold leading-none tracking-tight text-bone">{form.hero.accent}</p>
         </div>
       </section>
 
-      {/* Opening title */}
+      {/* Opening splash */}
       <section className="card-surface p-6">
         <div className="mb-1 flex flex-wrap items-center justify-between gap-3">
-          <h3 className="heading-serif text-lg text-bone">Opening title</h3>
+          <h3 className="heading-serif text-lg text-bone">Opening splash</h3>
           <label className="flex items-center gap-2 text-sm text-bone/80">
             <input type="checkbox" checked={form.intro.enabled} onChange={(e) => setIntro({ enabled: e.target.checked })} className="h-4 w-4 accent-gold" />
             Show on homepage
           </label>
         </div>
-        <p className="mb-5 text-xs text-bone/45">
-          A 4-second film: quick cuts through your model photos, then a giant word filled with a photo that rushes toward the camera into the homepage. Shown once a week per visitor, with a Skip button.
+        <p className="text-xs text-bone/45">
+          A short sequence of studio photos and the Levush logo plays once per browser session when visitors open Home directly.
         </p>
-        <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
-          <div>
-            <label htmlFor="hp-intro-text" className="mb-1.5 block text-xs font-medium text-bone/70">Big word (short works best)</label>
-            <input id="hp-intro-text" className="field uppercase" maxLength={12} placeholder="LEVUSH" value={form.intro.text} onChange={(e) => setIntro({ text: e.target.value })} />
-          </div>
-          <div>
-            <label htmlFor="hp-intro-ref" className="mb-1.5 block text-xs font-medium text-bone/70">Line underneath</label>
-            <input id="hp-intro-ref" className="field" maxLength={40} value={form.intro.reference} onChange={(e) => setIntro({ reference: e.target.value })} />
-          </div>
-        </div>
         <a href="/?intro=1" target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-xs text-gold hover:underline">
-          Preview the opening (save first) ↗
+          Preview the opening ↗
         </a>
       </section>
 
@@ -167,7 +154,7 @@ export default function AdminHomepage() {
           </label>
         </div>
         <p className="mb-5 text-xs text-bone/45">
-          A scroll story in four chapters: the verse writes itself, lands on the shirt, the camera moves in on the print, then the piece is revealed on a model with a Shop button. Uses the product’s main photo and its model photo.
+          Pair a verse and garment notes with one product image. The story links to the product page.
         </p>
         <div className={classNames(!storyVisible && 'opacity-50 transition-opacity')}>
         <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
@@ -199,7 +186,7 @@ export default function AdminHomepage() {
         </div>
         {storyProduct && storyProduct.colorways.length > 1 && (
           <>
-            <p className="mb-2 mt-5 text-xs font-medium text-bone/70">Shirt photo (pick the colour the model wears)</p>
+            <p className="mb-2 mt-5 text-xs font-medium text-bone/70">Shirt photo (choose a colour)</p>
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Shirt colour">
               {storyProduct.colorways.map((c) => {
                 const on = (form.story.color || storyProduct.defaultColor) === c.name;
@@ -220,7 +207,7 @@ export default function AdminHomepage() {
             </div>
           </>
         )}
-        <p className="mb-2 mt-5 text-xs font-medium text-bone/70">Fabric notes (chapter 3, up to 3)</p>
+        <p className="mb-2 mt-5 text-xs font-medium text-bone/70">Fabric notes (up to 3)</p>
         <div className="space-y-2">
           {[0, 1, 2].map((i) => (
             <input

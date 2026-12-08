@@ -28,10 +28,9 @@ export default {
         },
       },
       fontFamily: {
-        serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
-        sans: ['"Space Grotesk"', 'system-ui', 'sans-serif'],
-        // High-contrast display serif for big all-caps landing headlines.
-        display: ['"Playfair Display"', 'Georgia', 'serif'],
+        serif: ['var(--font-archivo)'],
+        sans: ['var(--font-archivo)'],
+        display: ['var(--font-archivo)'],
       },
       letterSpacing: {
         widest2: '0.28em',

@@ -9,6 +9,7 @@ export default function Layout() {
   const { pathname } = useLocation();
   const { announcement } = useStoreSettings().settings;
   const hasAnnouncement = announcement.enabled && announcement.text.trim().length > 0;
+  const isAdminRoute = pathname === '/admin' || pathname.startsWith('/admin/');
 
   // Scroll to top on route change.
   useEffect(() => {
@@ -16,11 +17,14 @@ export default function Layout() {
   }, [pathname]);
 
   return (
-    <div className="flex min-h-screen flex-col bg-ink bg-grain">
+    <div className={`flex min-h-screen flex-col ${isAdminRoute ? 'bg-ink' : 'storefront'}`}>
+      <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-5 focus:top-3 focus:z-[110] focus:bg-[#f7f2e9] focus:px-4 focus:py-3 focus:font-semibold">
+        Skip to content
+      </a>
       <Navbar />
       <CartDrawer />
       {/* top padding clears the fixed navbar (+ 36px announcement bar when shown) */}
-      <main className={hasAnnouncement ? 'flex-1 pt-[100px] md:pt-[116px]' : 'flex-1 pt-16 md:pt-20'}>
+      <main id="main-content" tabIndex={-1} className={hasAnnouncement ? 'flex-1 pt-[100px] md:pt-[116px]' : 'flex-1 pt-16 md:pt-20'}>
         <Outlet />
       </main>
       <Footer />

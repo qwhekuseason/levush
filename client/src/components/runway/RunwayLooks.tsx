@@ -1,431 +1,367 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import type { Product } from '@/types';
-import { formatPrice, productImage, toWebp } from '@/lib/format';
+import { forwardRef, memo, useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
+import { Link } from 'react-router-dom';
+import { AnimatePresence, motion, useIsPresent } from 'framer-motion';
+import { ArrowRight } from '@/components/icons';
+import { formatPrice, toWebp } from '@/lib/format';
+import { modelSrcSet } from '@/lib/img';
 import { productSoldOut } from '@/lib/stock';
-import { RunwayEngine } from './engine';
-import DepthModel, { type PointerState } from './DepthModel';
+import type { Product } from '@/types';
 import './runway.css';
 
-/* ───────────── data ───────────── */
-
-interface Piece {
-  product: Product;
-  color: string;
-  colorLabel: string;
-  thumb: string;
-  pin?: { x: number; y: number };
-}
-
-export interface RunwayLook {
-  key: string;
-  name: string;
-  reference: string;
-  image: string;
-  image640: string;
-  depthImage: string;
-  pieces: Piece[];
-}
-
-const MODEL_RE = /^\/assets\/(?:models|carosel)\/(IMG_\d+\.webp)$/;
-/** Studio photos that have a background-free cutout + depth map in /assets/models/{cutouts,depth}. */
-const CUTOUTS = new Set(['2756', '2757', '2761', '2762', '2763', '2764', '2765', '2767', '2770', '2772', '2776', '2782'].map((n) => `IMG_${n}.webp`));
-const SPEED = 5000;
-
-const FLAT_SHIRT: Record<string, string> = {
-  'lion-of-judah': '/assets/lion-of-judah-black.webp',
-  'gods-way': '/assets/gods-way-white.webp',
-  excellent: '/assets/WHSIA-Excellent-Cream.webp',
-  favoured: '/assets/Favoured.webp',
-  'ggg-collection': '/assets/GGG-3.webp',
-  'god-is-with-me': '/assets/God_is_with_me.webp',
-  'i-am-confident': '/assets/I-am-Confident-red-1.webp',
-  'light-of-the-world': '/assets/LOTW-brown-1.webp',
-  'made-for-more': '/assets/Made_For_More.webp',
+const LOCAL_STUDIO = /^\/assets\/(?:models|carosel)\/(IMG_(\d+))\.webp$/;
+const CUTOUTS = new Set(['2756', '2757', '2761', '2762', '2763', '2764', '2765', '2767', '2770', '2772', '2776', '2782']);
+const OPENING_LOOKS: Record<string, number> = { 'ggg-collection': -3, morphosis: -2, 'lion-of-judah': -1 };
+// Only use a separate garment image when it matches the worn artwork in this studio photo.
+const MATCHING_GARMENTS: Record<string, string> = {
+  'i-am-confident:IMG_2761': '/assets/I-am-Confident-red-2.webp',
+  'excellent:IMG_2757': '/assets/Excellent-brown-shape.webp',
 };
 
-function flatThumb(p: Product, color: string): string {
-  if (FLAT_SHIRT[p.id]) return FLAT_SHIRT[p.id];
-  const nonModel = p.colorways.find((c) => !c.image.includes('/assets/models/') && !c.image.includes('/assets/carosel/'));
-  if (nonModel) return toWebp(nonModel.image);
-  return productImage(p, color);
+export function buildLooks(products: Product[]) {
+  const looks = products.flatMap((product) => {
+    const studioImage = [product.modelImage, ...product.colorways.map(({ image }) => image)]
+      .map(toWebp)
+      .find((image) => LOCAL_STUDIO.test(image));
+    const match = studioImage?.match(LOCAL_STUDIO);
+    if (!studioImage || !match) return [];
+    const [, model, modelNumber] = match;
+    const matchingImage = MATCHING_GARMENTS[`${product.slug}:${model}`];
+    const hasGarmentPhoto = Boolean(matchingImage && product.colorways.some(({ image }) => toWebp(image) === matchingImage));
+    return [{
+      product,
+      studioImage,
+      cutout: CUTOUTS.has(modelNumber) ? `/assets/models/cutouts/${model}.webp` : undefined,
+      garmentImage: hasGarmentPhoto ? matchingImage : studioImage,
+      garmentCrop: !hasGarmentPhoto,
+      soldOut: productSoldOut(product),
+      priority: OPENING_LOOKS[product.slug] ?? 0,
+    }];
+  });
+  return looks.sort((a, b) => a.priority - b.priority);
 }
 
-/** All studio-shot looks: just the shirt each model is wearing. */
-export function buildLooks(products: Product[]): RunwayLook[] {
-  const worn = products.filter((p) => {
-    const file = p.modelImage?.match(MODEL_RE)?.[1];
-    return Boolean(file && CUTOUTS.has(file)) && !productSoldOut(p);
-  });
+type RunwayLook = ReturnType<typeof buildLooks>[number];
 
-  const piece = (p: Product, color: string, pin?: Piece['pin']): Piece => ({
-    product: p,
-    color,
-    colorLabel: p.colorways.find((c) => c.name === color)?.label ?? '',
-    thumb: flatThumb(p, color),
-    pin,
-  });
+const DESKTOP_RAIL = '(min-width: 768px)';
+const RAIL_EASE = [0.22, 0.75, 0.25, 1] as const;
 
-  return worn.map((p) => {
-    const raw = p.modelImage as string;
-    const file = raw.match(MODEL_RE)![1];
-    const image = `/assets/models/cutouts/${file}`;
-    const wornColor = p.colorways.find((c) => toWebp(c.image) === raw)?.name ?? p.defaultColor;
-    return {
-      key: p.id,
-      name: p.name,
-      reference: p.verse?.reference ?? '',
-      image,
-      image640: image.replace(/\.webp$/, '-640.webp'),
-      depthImage: `/assets/models/depth/${file.replace(/\.webp$/, '-depth.webp')}`,
-      pieces: [piece(p, wornColor, { x: 50, y: 60 })],
-    };
-  });
-}
+const GarmentCard = forwardRef<HTMLLIElement, { look: RunwayLook; current: boolean; reduced: boolean }>(
+  function GarmentCard({ look, current, reduced }, ref) {
+    const isPresent = useIsPresent();
+    const { product, garmentImage, garmentCrop, soldOut } = look;
 
-const pad = (i: number) => String(i + 1).padStart(2, '0');
-
-const Close = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-    <path d="M5 5l14 14M19 5L5 19" />
-  </svg>
+    return (
+      <motion.li
+        ref={ref}
+        layout={reduced ? false : 'position'}
+        initial={reduced ? false : { opacity: 0, y: current ? -7 : 9 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: reduced ? 0 : -7 }}
+        transition={reduced ? { duration: 0 } : {
+          layout: { duration: 0.45, ease: RAIL_EASE },
+          opacity: { duration: 0.24, ease: 'easeOut' },
+          y: { duration: 0.4, ease: RAIL_EASE },
+        }}
+        data-exiting={isPresent ? undefined : true}
+        aria-hidden={isPresent ? undefined : true}
+      >
+        <Link to={`/shop/${product.slug}`} className="hero-runway-garment" data-current={isPresent ? current : undefined} tabIndex={isPresent ? undefined : -1}>
+          <div className="hero-runway-garment-photo" data-crop={garmentCrop}>
+            <img src={garmentImage} srcSet={garmentCrop ? modelSrcSet(garmentImage) : undefined} sizes="(min-width: 768px) 24vw, 120px" alt="" loading="eager" decoding="async" />
+          </div>
+          <div className="hero-runway-garment-detail">
+            <span className="hero-runway-name">{product.name} <ArrowRight width={15} height={15} aria-hidden="true" /></span>
+            <span>{product.verse.reference} · {formatPrice(product.price)}{soldOut && ' · Sold out'}</span>
+          </div>
+        </Link>
+      </motion.li>
+    );
+  },
 );
 
-/* ───────────── component ───────────── */
-
-interface Props {
+const GarmentRail = memo(function GarmentRail({ looks, current, reduced, setHovered }: {
   looks: RunwayLook[];
-  heroSlot?: ReactNode;
+  current: number;
+  reduced: boolean;
+  setHovered: (hovered: boolean) => void;
+}) {
+  const [desktop, setDesktop] = useState(() => window.matchMedia(DESKTOP_RAIL).matches);
+
+  useEffect(() => {
+    const media = window.matchMedia(DESKTOP_RAIL);
+    const update = () => setDesktop(media.matches);
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+
+  const garments = Array.from({ length: Math.min(looks.length, desktop ? 3 : 1) }, (_, offset) => looks[wrap(current + offset, looks.length)]);
+
+  return (
+    <ul
+      className="hero-runway-garments"
+      data-size={garments.length}
+      onPointerEnter={(event) => {
+        if (event.pointerType === 'mouse') setHovered(true);
+      }}
+      onPointerLeave={() => setHovered(false)}
+    >
+      <AnimatePresence initial={false} mode="popLayout">
+        {garments.map((look, offset) => <GarmentCard key={look.product.id} look={look} current={offset === 0} reduced={reduced} />)}
+      </AnimatePresence>
+    </ul>
+  );
+});
+
+const AUTOPLAY_DELAY = 7500;
+const MOTION_QUERY = '(prefers-reduced-motion: reduce)';
+
+// Slot geometry is shared by drag, autoplay, and either direction of a manual move.
+const RUNWAY_STOPS = [
+  { depth: -3, desktop: -50, mobile: -54, height: -13, scale: 0.34, opacity: 0 },
+  { depth: -2, desktop: -17, mobile: -36, height: -11, scale: 0.47, opacity: 0.43 },
+  { depth: -1, desktop: -4, mobile: -14, height: -10, scale: 0.67, opacity: 0.68 },
+  { depth: 0, desktop: 20, mobile: 17, height: 0, scale: 1, opacity: 1 },
+  { depth: 1, desktop: 61, mobile: 65, height: 15, scale: 1.11, opacity: 0 },
+];
+
+function wrap(index: number, count: number) {
+  return ((index % count) + count) % count;
 }
 
-export default function RunwayLooks({ looks, heroSlot }: Props) {
-  const navigate = useNavigate();
-  const n = looks.length;
-  const N = n * Math.ceil(8 / Math.max(1, n));
+function poseAt(depth: number, count: number): CSSProperties {
+  const end = RUNWAY_STOPS.findIndex((stop) => stop.depth >= depth);
+  const from = RUNWAY_STOPS[Math.max(0, end - 1)];
+  const to = RUNWAY_STOPS[end];
+  const fraction = from === to ? 0 : (depth - from.depth) / (to.depth - from.depth);
+  const interpolate = (key: 'desktop' | 'mobile' | 'height' | 'scale' | 'opacity') =>
+    from[key] + (to[key] - from[key]) * fraction;
+  // In a shorter catalog a recycled figure can reach the wrap before the far-left slot.
+  const wrapFade = Math.min(1, Math.max(0, (count / 2 - Math.abs(depth)) * 2));
 
-  const rootRef = useRef<HTMLElement>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
-  const cursorRef = useRef<HTMLSpanElement>(null);
-  const engineRef = useRef<RunwayEngine | null>(null);
-  const lbStageRef = useRef<HTMLDivElement>(null);
-  const lbModelRef = useRef<HTMLDivElement>(null);
-  const lbCloseRef = useRef<HTMLButtonElement>(null);
-  const lbRootRef = useRef<HTMLDivElement>(null);
+  return {
+    '--runway-wide-x': `${interpolate('desktop')}%`,
+    '--runway-narrow-x': `${interpolate('mobile')}%`,
+    '--runway-y': `${interpolate('height')}%`,
+    '--runway-scale': interpolate('scale'),
+    opacity: interpolate('opacity') * wrapFade,
+    zIndex: 100 - Math.round(Math.abs(depth) * 20),
+  } as CSSProperties;
+}
 
-  const reduced = useMemo(() => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches, []);
+export default function RunwayLooks({ looks, opening = false }: { looks: RunwayLook[]; opening?: boolean }) {
+  const host = useRef<HTMLElement>(null);
+  const [position, setPosition] = useState(0);
+  const phase = useRef(0);
+  const animation = useRef(0);
+  const gesture = useRef<{ x: number; y: number; width: number; origin: number; dragging: boolean } | null>(null);
+  const suppressClick = useRef(false);
+  const [dragging, setDragging] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [hasFocus, setHasFocus] = useState(false);
+  const [railHovered, setRailHovered] = useState(false);
+  const [visible, setVisible] = useState(false);
+  const [reduced, setReduced] = useState(() => window.matchMedia(MOTION_QUERY).matches);
+  const count = looks.length;
+  const current = count ? wrap(Math.round(position), count) : 0;
+  const active = looks[current];
+  const hasLooks = Boolean(active);
 
-  const [index, setIndex] = useState(0);
-  const [playing, setPlaying] = useState(!reduced);
-  const [barKey, setBarKey] = useState(0);
-  const [revealed, setRevealed] = useState(true);
-  const [live, setLive] = useState('');
-  const [lb, setLb] = useState<{ look: number; open: boolean } | null>(null);
-
-  const visibleRef = useRef(true);
-  const engagedRef = useRef(false);
-  const pointerRef = useRef<PointerState>({ x: 0, y: 0, inside: false });
-  const lbRef = useRef(lb);
-  lbRef.current = lb;
-  const firstIndex = useRef(true);
-
-  const look = looks[index] ?? looks[0];
-
-  /* engine */
   useEffect(() => {
-    const root = rootRef.current;
-    const stage = stageRef.current;
-    if (!root || !stage || n < 2) return;
-    const engine = new RunwayEngine(root, stage, cursorRef.current, { n, reduced, onIndex: setIndex });
-    engineRef.current = engine;
-    setIndex(0);
-    return () => {
-      engine.destroy();
-      engineRef.current = null;
+    const media = window.matchMedia(MOTION_QUERY);
+    const update = () => setReduced(media.matches);
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+
+  useEffect(() => {
+    const element = host.current;
+    if (!element) return;
+    if (!('IntersectionObserver' in window)) {
+      setVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry.intersectionRatio >= 0.3), { threshold: 0.3 });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [hasLooks]);
+
+  useEffect(() => () => cancelAnimationFrame(animation.current), []);
+
+  const renderPosition = useCallback((value: number) => {
+    phase.current = value;
+    setPosition(value);
+  }, []);
+
+  useEffect(() => {
+    if (!reduced) return;
+    cancelAnimationFrame(animation.current);
+    renderPosition(Math.round(phase.current));
+  }, [reduced, renderPosition]);
+
+  const settle = useCallback((target: number, fromDrag = false) => {
+    cancelAnimationFrame(animation.current);
+    if (count < 2) return;
+    const from = phase.current;
+    const distance = target - from;
+    if (reduced || Math.abs(distance) < 0.001) {
+      renderPosition(wrap(target, count));
+      return;
+    }
+
+    const duration = 520 + Math.min(Math.abs(distance), 1.1) * 310;
+    const started = performance.now();
+    const tick = (time: number) => {
+      const elapsed = Math.min((time - started) / duration, 1);
+      const eased = fromDrag ? 1 - (1 - elapsed) ** 3 : (1 - Math.cos(Math.PI * elapsed)) / 2;
+      if (elapsed < 1) {
+        renderPosition(from + distance * eased);
+        animation.current = requestAnimationFrame(tick);
+      } else {
+        renderPosition(wrap(target, count));
+      }
     };
-  }, [n, reduced]);
+    animation.current = requestAnimationFrame(tick);
+  }, [count, reduced, renderPosition]);
 
-  /* visibility */
-  useEffect(() => {
-    const root = rootRef.current;
-    if (!root) return;
-    setRevealed(true);
-    const vis = new IntersectionObserver(([e]) => { visibleRef.current = e.isIntersecting; }, { threshold: 0 });
-    vis.observe(root);
-    return () => vis.disconnect();
-  }, []);
+  const move = useCallback((direction: number) => {
+    settle(Math.round(phase.current) + direction);
+  }, [settle]);
 
-  /* look change side effects */
+  const autoplay = count > 1 && visible && !opening && !paused && !reduced && !hasFocus && !railHovered && !dragging;
   useEffect(() => {
-    if (firstIndex.current) { firstIndex.current = false; return; }
-    setLive(`Look ${index + 1}: ${looks[index]?.name ?? ''}`);
-    if (lbRef.current?.open) closeLook();
-    const st = stageRef.current;
-    if (st && !reduced) {
-      st.classList.remove('is-sweep');
-      void st.offsetWidth;
-      st.classList.add('is-sweep');
+    if (!autoplay) return;
+    const timer = window.setTimeout(() => move(1), AUTOPLAY_DELAY);
+    return () => window.clearTimeout(timer);
+  }, [autoplay, current, move]);
+
+  function onKeyDown(event: KeyboardEvent<HTMLElement>) {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight' || event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      move(event.key === 'ArrowLeft' ? -1 : 1);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [index]);
-
-  /* autoplay */
-  useEffect(() => {
-    if (!playing || n < 2) return;
-    const t = window.setTimeout(() => {
-      const e = engineRef.current;
-      const ok = visibleRef.current && e && !e.dragging && !document.hidden && !lbRef.current && !engagedRef.current;
-      if (ok) e.next();
-      else setBarKey((k) => k + 1);
-    }, SPEED);
-    return () => clearTimeout(t);
-  }, [playing, index, barKey, n]);
-
-  const engage = useCallback(() => {
-    engagedRef.current = true;
-    setPlaying(false);
-  }, []);
-
-  /* ───────────── "View look" popup ───────────── */
-
-  const atTransform = () => {
-    const from = stageRef.current?.querySelector('.rw__model.is-front .rw__figure');
-    const wrap = lbModelRef.current;
-    if (!from || !wrap) return '';
-    const a = from.getBoundingClientRect();
-    const b = wrap.getBoundingClientRect();
-    if (!b.height) return '';
-    return `translate3d(${a.left - b.left}px, ${a.bottom - b.bottom}px, 0) scale(${a.height / b.height})`;
-  };
-
-  const openLook = () => {
-    engage();
-    setLb({ look: engineRef.current?.index ?? index, open: true });
-  };
-
-  function closeLook() {
-    const wrap = lbModelRef.current;
-    if (wrap && !reduced) {
-      wrap.style.transform = '';
-      const at = atTransform();
-      if (at) wrap.style.transform = at;
-    }
-    const hadFocus = rootRef.current?.querySelector('.rw__lb')?.contains(document.activeElement);
-    setLb((v) => (v ? { ...v, open: false } : v));
-    window.setTimeout(() => setLb((v) => (v && !v.open ? null : v)), reduced ? 0 : 950);
-    if (hadFocus) stageRef.current?.focus({ preventScroll: true });
   }
 
-  useLayoutEffect(() => {
-    if (!lb?.open) return;
-    const st = lbStageRef.current;
-    const wrap = lbModelRef.current;
-    if (!st || !wrap) return;
-    const r = st.getBoundingClientRect();
-    const h = Math.max(160, Math.min(r.height, r.width / (2 / 3)));
-    wrap.style.setProperty('--rw-model-h', `${Math.round(h)}px`);
-    if (!reduced) {
-      wrap.style.transition = 'none';
-      wrap.style.transformOrigin = '0 100%';
-      wrap.style.transform = '';
-      const at = atTransform();
-      if (at) {
-        wrap.style.transform = at;
-        void wrap.offsetWidth;
-      }
-      wrap.style.transition = '';
-      wrap.style.transform = '';
+  function onPointerDown(event: PointerEvent<HTMLDivElement>) {
+    if (!event.isPrimary || event.button !== 0 || count < 2) return;
+    gesture.current = { x: event.clientX, y: event.clientY, width: event.currentTarget.clientWidth, origin: phase.current, dragging: false };
+    suppressClick.current = false;
+  }
+
+  function onPointerMove(event: PointerEvent<HTMLDivElement>) {
+    const press = gesture.current;
+    if (!press || !event.isPrimary) return;
+    const x = event.clientX - press.x;
+    const y = event.clientY - press.y;
+    if (!press.dragging && Math.abs(x) >= 8 && Math.abs(x) > Math.abs(y) * 1.2) {
+      cancelAnimationFrame(animation.current);
+      press.origin = phase.current;
+      press.dragging = true;
+      event.currentTarget.setPointerCapture(event.pointerId);
+      setDragging(true);
     }
-    lbCloseRef.current?.focus({ preventScroll: true });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lb?.open, lb?.look]);
+    if (press.dragging && !reduced) {
+      const steps = Math.max(-1.16, Math.min(1.16, x / Math.max(115, press.width * 0.45)));
+      renderPosition(press.origin + steps);
+    }
+  }
 
-  // Keep the closed popup's controls out of the tab order.
-  useEffect(() => {
-    lbRootRef.current?.toggleAttribute('inert', !lb?.open);
-  }, [lb?.open]);
+  function finishDrag(event: PointerEvent<HTMLDivElement>, cancelled = false) {
+    if (!event.isPrimary || !gesture.current) return;
+    const press = gesture.current;
+    gesture.current = null;
+    if (!press.dragging) return;
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && lbRef.current?.open) closeLook();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    setDragging(false);
+    suppressClick.current = !cancelled;
+    const x = event.clientX - press.x;
+    const step = !cancelled && Math.abs(x) >= 36 ? (x > 0 ? 1 : -1) : 0;
+    settle(Math.round(press.origin) + step, true);
+  }
 
-  if (n < 2 || !look) return null;
+  if (!active) return null;
 
-  const lbLook = lb ? looks[lb.look] : null;
-  const lbPiece = lbLook?.pieces[0];
-
-  const sectionClass = [
-    'rw',
-    'rw--hero',
-    revealed && 'is-revealed',
-    playing && 'is-playing',
-    lb?.open && 'rw--zoom',
-    reduced && 'rw--reduced',
-  ].filter(Boolean).join(' ');
+  const visibleLooks = looks.flatMap((look, index) => {
+    const depth = count === 1 ? 0 : wrap(position - index + count / 2, count) - count / 2;
+    return depth >= -3 && depth <= 1 ? [{ look, depth, active: index === current }] : [];
+  });
 
   return (
     <section
-      ref={rootRef}
-      className={sectionClass}
-      aria-label="Runway showcase"
-      style={{ ['--rw-progress' as string]: ((index + 1) / n).toFixed(3), ['--rw-speed' as string]: `${SPEED}ms` }}
+      ref={host}
+      className="hero-runway"
+      aria-label="Collection runway"
+      aria-roledescription="carousel"
+      onFocusCapture={(event) => setHasFocus(!event.target.classList.contains('hero-runway-playback'))}
+      onBlurCapture={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setHasFocus(false);
+      }}
     >
-      <div className="rw__sticky">
-        <div className="rw__grid rw__grid--hero">
-          {/* ───────── full-screen cinematic 3D runway stage ───────── */}
-          <div
-            className="rw__left"
-            onPointerMove={(e) => {
-              if (e.pointerType !== 'mouse') return;
-              const r = e.currentTarget.getBoundingClientRect();
-              pointerRef.current.x = ((e.clientX - r.left) / r.width) * 2 - 1;
-              pointerRef.current.y = ((e.clientY - r.top) / r.height) * 2 - 1;
-              pointerRef.current.inside = true;
-            }}
-            onPointerLeave={() => {
-              pointerRef.current.inside = false;
-            }}
-          >
-            <span className="rw__sr" aria-live="polite" aria-atomic="true">{live}</span>
-
-            {heroSlot && <div className="rw__hero-overlay">{heroSlot}</div>}
-
-            <div
-              ref={stageRef}
-              className="rw__stage"
-              tabIndex={0}
-              role="region"
-              aria-roledescription="carousel"
-              aria-label="Runway — use arrow keys or swipe to change look"
-              onClickCapture={(e) => { if (engineRef.current?.suppressClick()) { e.stopPropagation(); e.preventDefault(); } }}
-            >
-              <div className="rw__backdrop" aria-hidden="true">
-                <span className="rw__spotlight" />
-                <span className="rw__floor" />
-              </div>
-              <div key={`wm-${index}`} className="rw__watermark" aria-hidden="true">
-                <span>{look.name}</span>
-              </div>
-              <div className="rw__actors">
-                {Array.from({ length: N }, (_, a) => {
-                  const lk = looks[a % n];
-                  const isActive = a % n === index && !lb?.open;
-                  return (
-                    <div key={a} className="rw__model" data-rw-model data-index={a} aria-hidden="true">
-                      <span className="rw__shadow" />
-                      <div className="rw__figure">
-                        {isActive ? (
-                          <DepthModel
-                            src={lk.image640}
-                            depthSrc={lk.depthImage}
-                            alt={lk.name}
-                            pointerRef={pointerRef}
-                            strength={0.03}
-                            reduced={reduced}
-                          />
-                        ) : (
-                          <img
-                            src={lk.image640}
-                            srcSet={`${lk.image640} 640w, ${lk.image} 1024w`}
-                            sizes="(min-width: 1800px) 420px, (min-width: 750px) 340px, 240px"
-                            alt={lk.name}
-                            width={1024}
-                            height={1536}
-                            draggable={false}
-                            loading={a < n ? 'eager' : 'lazy'}
-                            decoding="async"
-                            onLoad={(e) => e.currentTarget.classList.add('is-decoded')}
-                            onError={(e) => {
-                              const img = e.currentTarget;
-                              if (img.src.includes('/cutouts/')) {
-                                img.srcset = '';
-                                img.src = lk.image.replace('/cutouts/', '/');
-                              }
-                            }}
-                          />
-                        )}
-                        <button
-                          type="button"
-                          className="rw__hit"
-                          data-rw-go={a}
-                          tabIndex={-1}
-                          aria-label={`Look ${(a % n) + 1}: ${lk.name}`}
-                          onClick={() => { if (engineRef.current?.bringForward(a)) openLook(); }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-              <span className="rw__sweep" aria-hidden="true" />
-              <span ref={cursorRef} className="rw__cursor" aria-hidden="true">
-                <span className="rw__cursor-in">
-                  <span className="rw__cursor-label rw__cursor-drag">Drag</span>
-                  <span className="rw__cursor-label rw__cursor-view">View</span>
-                </span>
-              </span>
+      <div
+        id="hero-runway-stage"
+        className="hero-runway-stage"
+        tabIndex={count > 1 ? 0 : undefined}
+        role="group"
+        aria-label="Looks. Use the left and right arrow keys, or press Enter to advance."
+        data-interactive={count > 1}
+        data-dragging={dragging || undefined}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={(event) => finishDrag(event)}
+        onKeyDown={onKeyDown}
+        onClick={(event) => {
+          event.currentTarget.focus({ preventScroll: true });
+          move(1);
+        }}
+        onPointerCancel={(event) => finishDrag(event, true)}
+        onPointerLeave={() => {
+          if (!gesture.current?.dragging) gesture.current = null;
+        }}
+        onClickCapture={(event) => {
+          if (event.detail > 0 && suppressClick.current) {
+            suppressClick.current = false;
+            event.preventDefault();
+            event.stopPropagation();
+          }
+        }}
+      >
+        {visibleLooks.map(({ look: { product, cutout, studioImage }, depth, active: front }) => {
+          const slot = front ? 'front' : depth < -1.5 ? 'back' : depth < 0 ? 'middle' : 'approach';
+          const source = cutout ? cutout.replace(/\.webp$/, '-640.webp') : studioImage;
+          const imageContent = (
+            <img
+              src={source}
+              srcSet={cutout ? `${source} 640w, ${cutout} 1024w` : modelSrcSet(studioImage)}
+              sizes="(min-width: 1024px) 520px, 88vw"
+              alt={front ? product.name : ''}
+              width={1024}
+              height={1536}
+              fetchPriority={front ? 'high' : 'auto'}
+              loading={front ? 'eager' : 'lazy'}
+              decoding="async"
+              draggable={false}
+            />
+          );
+          return (
+            <div key={product.id} className="hero-runway-look" data-position={slot} data-cutout={Boolean(cutout)} style={poseAt(depth, count)} aria-hidden={!front || undefined}>
+              <div className="hero-runway-portrait">{imageContent}</div>
             </div>
-
-            {/* ───────── View look popup ───────── */}
-            <div ref={lbRootRef} className="rw__lb" role="region" aria-label="View look" aria-hidden={!lb?.open}>
-              <div
-                ref={lbStageRef}
-                className="rw__lb-stage"
-                onClick={(e) => { if (e.target === e.currentTarget) closeLook(); }}
-              >
-                {lbLook && (
-                  <div ref={lbModelRef} className="rw__lb-model">
-                    <div className="rw__figure">
-                      <DepthModel
-                        src={lbLook.image}
-                        depthSrc={lbLook.depthImage}
-                        alt={lbLook.name}
-                        pointerRef={pointerRef}
-                        strength={0.038}
-                        reduced={reduced}
-                      />
-                      <div className="rw__pins">
-                        {lbLook.pieces.map((pc, p) =>
-                          pc.pin ? (
-                            <button
-                              key={p}
-                              type="button"
-                              className="rw__pin"
-                              data-tip={`${pc.product.name} · ${formatPrice(pc.product.price)}`}
-                              style={{ left: `${pc.pin.x}%`, top: `${pc.pin.y}%`, ['--pi' as string]: p + 1 }}
-                              aria-label={`Shop ${pc.product.name}`}
-                              onClick={() => navigate(`/shop/${pc.product.slug}`)}
-                            >
-                              <span className="rw__pin-dot">{p + 1}</span>
-                            </button>
-                          ) : null
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-              <div className="rw__lb-top">
-                <p className="rw__lb-cap">
-                  <span className="rw__lb-kicker">{lbLook ? `Look ${pad(lb!.look)}` : ''}</span>
-                  <span className="rw__lb-name">{lbLook?.name}</span>
-                  {lbLook?.reference && <span className="rw__lb-ref">{lbLook.reference}</span>}
-                </p>
-                <button ref={lbCloseRef} type="button" className="rw__lb-close" aria-label="Close" onClick={closeLook}><Close /></button>
-              </div>
-              {lbPiece && (
-                <Link to={`/shop/${lbPiece.product.slug}`} className="rw__lb-shop">
-                  Shop {lbPiece.product.name} · {formatPrice(lbPiece.product.price)} →
-                </Link>
-              )}
-            </div>
-          </div>
-        </div>
+          );
+        })}
       </div>
+      <aside className="hero-runway-rail" aria-label="Shop the runway">
+        <div className="hero-runway-rail-heading">
+          <p className="hero-runway-rail-label">Shop the runway</p>
+          {count > 1 && !reduced && (
+            <button type="button" className="hero-runway-playback" onClick={() => setPaused((value) => !value)} aria-label={paused ? 'Play runway' : 'Pause runway'}>
+              {paused ? 'Play' : 'Pause'}
+            </button>
+          )}
+        </div>
+        {count > 1 && <p className="hero-runway-gesture">Drag left or right to browse</p>}
+        <p className="sr-only" aria-live={autoplay ? 'off' : 'polite'}>Now showing {active.product.name}</p>
+        <GarmentRail looks={looks} current={current} reduced={reduced} setHovered={setRailHovered} />
+      </aside>
     </section>
   );
 }

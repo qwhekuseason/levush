@@ -9,6 +9,7 @@ import Home from '@/pages/Home';
 
 // Lazy load secondary and heavy routes for instant initial bundle delivery
 const Shop = lazy(() => import('@/pages/Shop'));
+const Studio = lazy(() => import('@/pages/Studio'));
 const ProductDetail = lazy(() => import('@/pages/ProductDetail'));
 const About = lazy(() => import('@/pages/About'));
 const Contact = lazy(() => import('@/pages/Contact'));
@@ -66,6 +67,7 @@ export default function App() {
               <Routes>
                 <Route path="shop" element={<Shop />} />
                 <Route path="shop/:slug" element={<ProductDetail />} />
+                <Route path="studio" element={<Studio />} />
                 <Route path="about" element={<About />} />
                 <Route path="contact" element={<Contact />} />
                 <Route path="cart" element={<Cart />} />

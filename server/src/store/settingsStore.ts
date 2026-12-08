@@ -19,7 +19,7 @@ export interface DeliveryZone {
 }
 
 /** Homepage sections, in the order the admin arranges them. */
-export const HOME_SECTIONS = ['marquee', 'featured', 'story', 'lookbook', 'collections', 'promise', 'testimonials', 'cta'] as const;
+export const HOME_SECTIONS = ['featured', 'collections', 'story', 'lookbook', 'testimonials', 'promise', 'marquee', 'cta'] as const;
 export type HomeSectionKey = (typeof HOME_SECTIONS)[number];
 
 export interface HomepageSettings {
@@ -81,7 +81,7 @@ export const DEFAULT_HOMEPAGE: HomepageSettings = {
     notes: ['Heavyweight cotton that holds its shape', 'Soft-hand print that won’t crack', 'Cut and finished for everyday wear'],
   },
   featuredIds: [],
-  sections: HOME_SECTIONS.map((key) => ({ key, visible: true })),
+  sections: HOME_SECTIONS.map((key, index) => ({ key, visible: index < 6 })),
 };
 
 export const DEFAULT_SETTINGS: StoreSettings = {
@@ -109,11 +109,12 @@ function normalizeHomepage(raw: Partial<HomepageSettings> | undefined): Homepage
     .map((x) => ({ key: x.key, visible: x.visible !== false }));
   // Sections added in later versions slot in after their default neighbour,
   // so an older saved layout gains them in a sensible place (not at the end).
-  HOME_SECTIONS.forEach((key, i) => {
+  DEFAULT_HOMEPAGE.sections.forEach((section, i) => {
+    const { key } = section;
     if (seen.has(key)) return;
     const prev = HOME_SECTIONS[i - 1];
     const at = prev ? sections.findIndex((x) => x.key === prev) + 1 : 0;
-    sections.splice(at, 0, { key, visible: true });
+    sections.splice(at, 0, { ...section });
     seen.add(key);
   });
   const featuredIds = Array.isArray(raw?.featuredIds) ? [...new Set(raw!.featuredIds.map(String))].slice(0, 8) : [];

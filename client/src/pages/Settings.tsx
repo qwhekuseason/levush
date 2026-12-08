@@ -14,7 +14,7 @@ export default function Settings() {
   const [name, setName] = useState(user?.displayName ?? '');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  
+
   const [profileBusy, setProfileBusy] = useState(false);
   const [profileMessage, setProfileMessage] = useState<{ text: string; error: boolean } | null>(null);
 
@@ -110,33 +110,30 @@ export default function Settings() {
   };
 
   return (
-    <div className="container-site py-16 bg-grain min-h-[85vh]">
-      <div className="mx-auto max-w-2xl">
+    <div className="container-site min-h-[65vh] py-12 md:py-20">
+      <div className="max-w-3xl">
         {/* Header */}
-        <div className="flex items-center justify-between mb-10">
-          <div>
-            <p className="eyebrow mb-1">Account</p>
-            <h1 className="heading-serif text-4xl text-bone">Settings</h1>
-          </div>
-          <Link to="/account" className="btn-outline text-xs px-4 py-2">
-            Back to Dashboard
+        <header className="mb-10 flex flex-wrap items-start justify-between gap-5">
+          <h1 className="storefront-title text-4xl sm:text-6xl">Account Settings</h1>
+          <Link to="/account" className="btn-outline">
+            Back to Account
           </Link>
-        </div>
+        </header>
 
-        <div className="space-y-8">
+        <div className="space-y-5">
           {/* Profile Settings */}
-          <motion.div
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="card-surface p-7 border border-ink-600/30"
+          <section
+            className="border border-bone/15 bg-[var(--storefront-panel)] p-5 sm:p-7"
           >
-            <h2 className="heading-serif text-2xl text-bone mb-6">Profile Settings</h2>
+            <h2 className="heading-serif mb-6 text-2xl font-bold">Profile Settings</h2>
             <form onSubmit={handleUpdateProfile} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-bone/55 mb-1.5">
+                <label htmlFor="settings-display-name" className="mb-1.5 block text-sm font-medium text-bone">
                   Display Name
                 </label>
                 <input
+                  id="settings-display-name"
+                  autoComplete="name"
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
@@ -147,19 +144,21 @@ export default function Settings() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-bone/35 mb-1.5">
+                <label htmlFor="settings-email-address" className="mb-1.5 block text-sm font-medium text-bone">
                   Email Address (Non-editable)
                 </label>
                 <input
+                  id="settings-email-address"
+                  autoComplete="email"
                   type="email"
                   value={user.email ?? ''}
                   disabled
-                  className="field opacity-50 cursor-not-allowed bg-ink-800"
+                  className="field cursor-not-allowed opacity-75"
                 />
               </div>
 
               {profileMessage && (
-                <p className={`text-xs font-medium ${profileMessage.error ? 'text-red-500' : 'text-green-600'}`}>
+                <p role={profileMessage.error ? 'alert' : 'status'} className={`text-sm font-medium ${profileMessage.error ? 'text-red-800' : 'text-green-700'}`}>
                   {profileMessage.text}
                 </p>
               )}
@@ -167,33 +166,32 @@ export default function Settings() {
               <button
                 type="submit"
                 disabled={profileBusy}
-                className="btn-primary px-6 text-xs uppercase tracking-wider"
+                className="btn-primary"
               >
                 {profileBusy ? 'Saving...' : 'Save Profile'}
               </button>
             </form>
-          </motion.div>
+          </section>
 
           {/* Security / Password Settings */}
-          <motion.div
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-            className="card-surface p-7 border border-ink-600/30"
+          <section
+            className="border border-bone/15 bg-[var(--storefront-panel)] p-5 sm:p-7"
           >
-            <h2 className="heading-serif text-2xl text-bone mb-2">Password & Security</h2>
-            <p className="text-xs text-bone/50 mb-6">
-              Update your account password or trigger a reset link.
+            <h2 className="heading-serif mb-2 text-2xl font-bold">Password & Security</h2>
+            <p className="mb-6 text-sm leading-relaxed text-bone/75">
+              Change your password or request a reset email.
             </p>
 
             {enabled ? (
               <div className="space-y-6">
                 <form onSubmit={handleUpdatePassword} className="space-y-4">
                   <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-bone/55 mb-1.5">
+                    <label htmlFor="settings-new-password" className="mb-1.5 block text-sm font-medium text-bone">
                       New Password
                     </label>
                     <input
+                      id="settings-new-password"
+                      autoComplete="new-password"
                       type="password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
@@ -205,10 +203,12 @@ export default function Settings() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-bone/55 mb-1.5">
+                    <label htmlFor="settings-confirm-password" className="mb-1.5 block text-sm font-medium text-bone">
                       Confirm New Password
                     </label>
                     <input
+                      id="settings-confirm-password"
+                      autoComplete="new-password"
                       type="password"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
@@ -220,16 +220,16 @@ export default function Settings() {
                   </div>
 
                   {pwdMessage && (
-                    <p className={`text-xs font-medium ${pwdMessage.error ? 'text-red-500' : 'text-green-600'}`}>
+                    <p role={pwdMessage.error ? 'alert' : 'status'} className={`text-sm font-medium ${pwdMessage.error ? 'text-red-800' : 'text-green-700'}`}>
                       {pwdMessage.text}
                     </p>
                   )}
 
-                  <div className="flex gap-4">
+                  <div className="flex flex-wrap gap-3">
                     <button
                       type="submit"
                       disabled={pwdBusy}
-                      className="btn-primary px-6 text-xs uppercase tracking-wider"
+                      className="btn-primary"
                     >
                       {pwdBusy ? 'Updating...' : 'Update Password'}
                     </button>
@@ -238,7 +238,7 @@ export default function Settings() {
                       type="button"
                       onClick={handleSendResetEmail}
                       disabled={pwdBusy}
-                      className="btn-outline px-6 text-xs uppercase tracking-wider"
+                      className="btn-outline"
                     >
                       Send Reset Email
                     </button>
@@ -246,31 +246,28 @@ export default function Settings() {
                 </form>
               </div>
             ) : (
-              <p className="text-xs text-gold font-medium bg-gold/5 border border-gold/20 p-4 rounded-xl">
+              <p className="border border-bone/15 p-4 text-sm text-bone/75">
                 Password management is disabled in Demo Mode.
               </p>
             )}
-          </motion.div>
+          </section>
 
           {/* Danger Zone */}
-          <motion.div
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-            className="card-surface p-7 border border-red-500/20 bg-red-500/[0.01]"
+          <section
+            className="border border-red-800/25 bg-[var(--storefront-panel)] p-5 sm:p-7"
           >
-            <h2 className="heading-serif text-2xl text-red-500 mb-2">Danger Zone</h2>
-            <p className="text-xs text-bone/50 mb-6">
+            <h2 className="heading-serif mb-2 text-2xl font-bold text-red-800">Delete Account</h2>
+            <p className="mb-6 text-sm leading-relaxed text-bone/75">
               Permanently delete your account. This action is irreversible.
             </p>
 
             <button
               onClick={() => setShowDeleteModal(true)}
-              className="bg-red-600 text-white hover:bg-red-700 btn relative overflow-hidden text-xs uppercase tracking-wider px-6"
+              className="btn bg-red-800 text-white hover:bg-red-900"
             >
               Delete Account
             </button>
-          </motion.div>
+          </section>
         </div>
       </div>
 
@@ -282,24 +279,28 @@ export default function Settings() {
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="card-surface max-w-md w-full p-6 md:p-8 bg-ink border border-ink-600"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="delete-account-title"
+              aria-describedby="delete-account-description"
+              className="w-full max-w-md border border-bone/15 bg-[var(--storefront-panel)] p-6 md:p-8"
             >
-              <h3 className="heading-serif text-2xl text-bone mb-3">Delete Account?</h3>
-              <p className="text-sm text-bone/60 leading-relaxed mb-6">
+              <h3 id="delete-account-title" className="heading-serif mb-3 text-2xl font-bold">Delete Account?</h3>
+              <p id="delete-account-description" className="mb-6 text-sm leading-relaxed text-bone/75">
                 Are you absolutely sure you want to delete your Levush account? All your order history, points, and saved items will be permanently erased. This action cannot be undone.
               </p>
 
               {deleteError && (
-                <p className="text-xs text-red-500 font-medium mb-4">
+                <p className="mb-4 text-sm font-medium text-red-800" role="alert">
                   {deleteError}
                 </p>
               )}
 
-              <div className="flex gap-4">
+              <div className="flex flex-wrap gap-3">
                 <button
                   onClick={handleDeleteAccount}
                   disabled={deleteBusy}
-                  className="bg-red-600 text-white hover:bg-red-700 flex-1 btn text-xs py-3"
+                  className="btn bg-red-800 text-white hover:bg-red-900"
                 >
                   {deleteBusy ? 'Deleting...' : 'Yes, Delete Account'}
                 </button>
@@ -309,7 +310,7 @@ export default function Settings() {
                     setDeleteError(null);
                   }}
                   disabled={deleteBusy}
-                  className="btn-outline flex-1 text-xs py-3"
+                  className="btn-outline"
                 >
                   Cancel
                 </button>

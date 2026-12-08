@@ -1,7 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
-import { motion } from 'framer-motion';
 import { usePageTitle } from '@/lib/usePageTitle';
 
 export default function SignIn() {
@@ -35,25 +34,17 @@ export default function SignIn() {
   };
 
   return (
-    <div className="container-site flex min-h-[80vh] items-center justify-center py-16 bg-grain">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-        className="w-full max-w-md"
-      >
-        <div className="glass-panel rounded-[2rem] p-8 md:p-10 shadow-[0_12px_40px_rgba(0,0,0,0.03)] border border-ink-600/40">
-          <div className="mb-8 text-center">
-            <p className="eyebrow mb-2">Welcome Back</p>
-            <h1 className="heading-serif text-3xl text-bone sm:text-4xl">Sign In</h1>
-            <p className="mt-2 text-sm text-bone/55">
-              Access your orders, saved details, and clothing vault.
-            </p>
-          </div>
+    <div className="container-site py-10 md:py-16">
+      <div className="mx-auto grid max-w-5xl items-stretch border border-bone/15 bg-[var(--storefront-panel)] md:grid-cols-2">
+        <div className="mx-auto w-full max-w-lg self-center px-5 py-8 sm:px-10 md:py-10 lg:px-14">
+          <header className="mb-8">
+            <h1 className="storefront-title text-4xl sm:text-5xl">Sign In</h1>
+            <p className="mt-3 text-sm leading-relaxed text-bone/75">Access your orders, saved details, and clothing vault.</p>
+          </header>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-4" aria-busy={busy}>
             <div>
-              <label htmlFor="signin-email-address" className="block text-xs font-semibold uppercase tracking-wider text-bone/55 mb-1.5">
+              <label htmlFor="signin-email-address" className="mb-1.5 block text-sm font-medium text-bone">
                 Email Address
               </label>
               <input
@@ -69,7 +60,7 @@ export default function SignIn() {
             </div>
 
             <div>
-              <label htmlFor="signin-password" className="block text-xs font-semibold uppercase tracking-wider text-bone/55 mb-1.5">
+              <label htmlFor="signin-password" className="mb-1.5 block text-sm font-medium text-bone">
                 Password
               </label>
               <input
@@ -85,7 +76,7 @@ export default function SignIn() {
             </div>
 
             {error && (
-              <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-3.5 text-xs text-red-400">
+              <div className="border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-800" role="alert">
                 {error}
               </div>
             )}
@@ -93,17 +84,18 @@ export default function SignIn() {
             <button
               type="submit"
               disabled={busy}
-              className="btn-primary w-full py-3 text-sm font-semibold uppercase tracking-wider disabled:opacity-50"
+              className="btn-primary w-full"
             >
               {busy ? 'Authenticating…' : 'Sign In'}
             </button>
           </form>
 
-          <div className="relative my-6 text-center">
-            <span className="absolute inset-x-0 top-1/2 -translate-y-1/2 border-t border-bone/10" />
-            <span className="relative bg-ink-800 px-3 text-xs uppercase tracking-wider text-bone/40">
+          <div className="my-5 flex items-center gap-3">
+            <span aria-hidden="true" className="flex-1 border-t border-bone/15" />
+            <span className="text-sm text-bone/65">
               or continue with
             </span>
+            <span aria-hidden="true" className="flex-1 border-t border-bone/15" />
           </div>
 
           <button
@@ -116,9 +108,9 @@ export default function SignIn() {
                 setError(err instanceof Error ? err.message : 'Google sign-in failed.');
               }
             }}
-            className="btn-outline w-full flex items-center justify-center gap-2 py-3 text-xs font-semibold uppercase tracking-wider"
+            className="btn-outline w-full"
           >
-            <svg className="h-4 w-4" viewBox="0 0 24 24">
+            <svg aria-hidden="true" className="h-4 w-4" viewBox="0 0 24 24">
               <path
                 fill="currentColor"
                 d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
@@ -139,14 +131,24 @@ export default function SignIn() {
             Google Account
           </button>
 
-          <p className="mt-8 text-center text-xs text-bone/55">
+          <p className="mt-6 text-center text-sm text-bone/75">
             Don&apos;t have an account?{' '}
-            <Link to="/signup" className="font-semibold text-gold hover:underline">
+            <Link to="/signup" className="font-semibold text-[#ab291c] underline underline-offset-4">
               Create account
             </Link>
           </p>
         </div>
-      </motion.div>
+        <div className="relative hidden min-h-[32rem] overflow-hidden bg-[#d2c5b6] md:block">
+          <img
+            src="/assets/models/IMG_2765.webp"
+            srcSet="/assets/models/IMG_2765-640.webp 640w, /assets/models/IMG_2765.webp 1024w"
+            sizes="(min-width: 1100px) 512px, 50vw"
+            alt="Model wearing Levush’s red Lion of Judah tee"
+            decoding="async"
+            className="absolute inset-0 h-full w-full object-cover object-[center_35%]"
+          />
+        </div>
+      </div>
     </div>
   );
 }

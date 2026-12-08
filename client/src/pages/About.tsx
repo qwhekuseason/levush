@@ -1,8 +1,6 @@
 import { Link } from 'react-router-dom';
-import { useCatalog } from '@/context/CatalogContext';
 import Reveal from '@/components/Reveal';
 import { ArrowRight } from '@/components/icons';
-import { productImage } from '@/lib/format';
 import { usePageTitle } from '@/lib/usePageTitle';
 
 const values = [
@@ -22,54 +20,52 @@ const values = [
 
 export default function About() {
   usePageTitle('Our Story');
-  const { products } = useCatalog();
-  const feature = products.find((p) => p.id === 'created-purpose') ?? products[0];
   return (
     <div>
       {/* Hero */}
-      <section className="container-site grid items-center gap-10 py-14 md:grid-cols-2 md:py-20">
-        <Reveal>
+      <section className="container-site grid items-center gap-10 py-10 md:grid-cols-[1fr_0.85fr] md:gap-12 md:py-16 lg:gap-20">
+        <div>
           <p className="eyebrow mb-4">Our Story</p>
-          <h1 className="heading-serif text-4xl text-bone sm:text-5xl lg:text-6xl">
-            The name means <span className="text-gold">“garment.”</span>
+          <h1 className="storefront-title text-[clamp(3rem,7vw,6rem)]">
+            The name means <span className="block text-[#ab291c]">“garment.”</span>
           </h1>
-          <p className="mt-6 leading-relaxed text-bone/65">
-            <span className="font-serif text-lg italic text-bone/85">Levush</span> (לְבוּשׁ) is the
+          <p className="mt-8 max-w-[48ch] leading-relaxed text-bone/75">
+            <strong className="font-semibold text-bone">Levush</strong> (<span lang="he" dir="rtl">לְבוּשׁ</span>) is the
             Hebrew word for clothing — but in scripture it carries more weight than fabric. We are
             told to clothe ourselves with compassion, with strength and dignity, with Christ
             himself. That idea became a brand.
           </p>
-          <p className="mt-4 leading-relaxed text-bone/65">
+          <p className="mt-4 max-w-[48ch] leading-relaxed text-bone/75">
             Levush started with a simple conviction: what you wear can speak. So we make pieces that
             speak well — premium streetwear that carries the Word with style and without
             compromise.
           </p>
-        </Reveal>
-        <Reveal delay={120} className="relative">
-          <div className="aspect-[4/5] overflow-hidden rounded-[2rem] border border-bone/10">
+        </div>
+        <div>
+          <div className="aspect-[4/5] max-h-[36rem] overflow-hidden bg-[#d2c5b6]">
             <img
-              src={feature ? productImage(feature, 'black') : ''}
-              alt="Levush"
-              loading="lazy"
+              src="/assets/models/IMG_2770.webp"
+              srcSet="/assets/models/IMG_2770-640.webp 640w, /assets/models/IMG_2770.webp 1024w"
+              sizes="(min-width: 1280px) 550px, (min-width: 768px) 45vw, 93vw"
+              alt="Studio portrait of a model wearing the white I Want It God's Way Levush tee"
               decoding="async"
-              className="h-full w-full object-cover"
+              className="h-full w-full object-cover object-[center_35%]"
             />
           </div>
-        </Reveal>
+        </div>
       </section>
 
       {/* Values */}
-      <section className="border-y border-bone/10 bg-ink-800">
-        <div className="container-site py-16">
-          <Reveal className="mb-10 text-center">
-            <h2 className="heading-serif text-3xl text-bone sm:text-4xl">What we stand on</h2>
+      <section className="border-y border-bone/15 bg-[var(--storefront-panel)]">
+        <div className="container-site py-12 md:py-16">
+          <Reveal className="mb-8">
+            <h2 className="heading-serif font-bold text-3xl sm:text-4xl">What we stand on</h2>
           </Reveal>
-          <div className="grid gap-6 md:grid-cols-3">
+          <div className="grid gap-6 md:grid-cols-3 md:gap-10">
             {values.map((v, i) => (
-              <Reveal key={v.title} delay={i * 90} className="card-surface p-8">
-                <span className="font-serif text-4xl text-gold/40">0{i + 1}</span>
-                <h3 className="heading-serif mt-3 text-2xl text-bone">{v.title}</h3>
-                <p className="mt-3 text-sm leading-relaxed text-bone/60">{v.body}</p>
+              <Reveal key={v.title} delay={i * 90} className="border-t border-bone/20 pt-5">
+                <h3 className="text-xl font-bold text-bone">{v.title}</h3>
+                <p className="mt-3 max-w-[38ch] leading-relaxed text-bone/75">{v.body}</p>
               </Reveal>
             ))}
           </div>
@@ -77,20 +73,22 @@ export default function About() {
       </section>
 
       {/* Verse band */}
-      <section className="container-site py-20 text-center">
+      <section className="container-site py-14 md:py-20">
         <Reveal>
-          <p className="mx-auto max-w-3xl font-serif text-2xl italic leading-relaxed text-bone/85 sm:text-3xl">
-            “Clothe yourselves with compassion, kindness, humility, gentleness and patience.”
-          </p>
-          <p className="mt-4 text-gold">— Colossians 3:12</p>
+          <figure className="mx-auto max-w-4xl border-l-4 border-gold pl-6 sm:pl-10">
+            <blockquote className="text-2xl font-semibold leading-tight tracking-tight sm:text-4xl">
+              “Clothe yourselves with compassion, kindness, humility, gentleness and patience.”
+            </blockquote>
+            <figcaption className="mt-4 text-sm font-semibold text-[#ab291c]">Colossians 3:12</figcaption>
+          </figure>
         </Reveal>
       </section>
 
       {/* CTA */}
-      <section className="container-site pb-24">
-        <Reveal className="rounded-[2rem] border border-bone/10 bg-gradient-to-br from-ink-700 via-ink-800 to-ink px-8 py-14 text-center">
-          <h2 className="heading-serif text-3xl text-bone sm:text-4xl">Wear the Word with us.</h2>
-          <Link to="/shop" className="btn-primary mt-7">
+      <section className="border-t border-bone/15">
+        <Reveal className="container-site flex flex-wrap items-center justify-between gap-6 py-10 md:py-14">
+          <h2 className="heading-serif font-bold text-3xl sm:text-4xl">Wear the Word with us.</h2>
+          <Link to="/shop" className="btn-primary">
             Shop the Collection <ArrowRight width={18} height={18} />
           </Link>
         </Reveal>

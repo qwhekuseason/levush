@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
 import Logo from '@/components/Logo';
-import { ArrowRight } from '@/components/icons';
 
 const cols = [
   {
@@ -33,27 +32,28 @@ const cols = [
 
 export default function Footer() {
   return (
-    <footer className="mt-24 border-t border-bone/10 bg-ink-800">
-      <div className="container-site grid gap-12 py-16 md:grid-cols-[1.4fr_1fr_1fr_1.2fr]">
-        <div>
-          <Logo />
-          <p className="mt-5 max-w-xs text-sm leading-relaxed text-bone/55">
-            Faith, worn. Premium scripture streetwear, made with intention.
-            <span className="mt-1 block font-serif italic text-bone/70">
-              לְבוּשׁ — “garment.”
+    <footer className="bg-[#24201c] text-[#f7f2e9]">
+      <div className="container-site grid grid-cols-2 gap-x-6 gap-y-10 py-12 sm:grid-cols-3 lg:grid-cols-[1.45fr_1fr_1fr_1fr] lg:py-16">
+        <div className="col-span-2 sm:col-span-3 lg:col-span-1">
+          <Logo className="!text-[#f7f2e9]" />
+          <p className="mt-5 max-w-xs text-base font-semibold">Faith, worn.</p>
+          <p className="mt-2 max-w-xs text-sm leading-relaxed text-[#d3c9be]">
+            Scripture streetwear from Ghana.
+            <span className="mt-1 block">
+              <span lang="he" dir="rtl">לְבוּשׁ</span> — “garment.”
             </span>
           </p>
         </div>
 
         {cols.map((col) => (
           <div key={col.title}>
-            <h4 className="eyebrow mb-4">{col.title}</h4>
+            <h2 className="mb-4 text-xs font-bold uppercase tracking-[0.14em]">{col.title}</h2>
             <ul className="space-y-2.5">
               {col.links.map((l) => (
                 <li key={l.label}>
                   <Link
                     to={l.to}
-                    className="text-sm text-bone/60 transition hover:text-gold"
+                    className="text-sm leading-relaxed text-[#d3c9be] decoration-gold underline-offset-4 hover:text-white hover:underline focus-visible:!outline-gold-light"
                   >
                     {l.label}
                   </Link>
@@ -63,33 +63,12 @@ export default function Footer() {
           </div>
         ))}
 
-        <div>
-          <h4 className="eyebrow mb-4">The Newsletter</h4>
-          <p className="mb-4 text-sm text-bone/55">
-            Drops, verses, and early access. No noise.
-          </p>
-          <form
-            className="flex items-center gap-2"
-            onSubmit={(e) => e.preventDefault()}
-          >
-            <input
-              type="email"
-              required
-              placeholder="you@email.com"
-              className="field"
-              aria-label="Email address"
-            />
-            <button className="btn-primary shrink-0 !px-4" aria-label="Subscribe">
-              <ArrowRight width={18} height={18} />
-            </button>
-          </form>
-        </div>
       </div>
 
-      <div className="border-t border-bone/10">
-        <div className="container-site flex flex-col items-center justify-between gap-3 py-6 text-xs text-bone/40 sm:flex-row">
+      <div className="border-t border-white/15">
+        <div className="container-site flex flex-wrap items-center justify-between gap-3 py-5 text-xs text-[#d3c9be]">
           <p>© {new Date().getFullYear()} Levush. All rights reserved.</p>
-          <p className="font-serif italic">Wear the Word.</p>
+          <p className="italic">Wear the Word.</p>
         </div>
       </div>
     </footer>

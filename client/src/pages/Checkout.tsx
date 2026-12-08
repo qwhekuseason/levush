@@ -212,29 +212,30 @@ export default function Checkout() {
 
   if (items.length === 0) {
     return (
-      <div className="container-site py-28 text-center">
-        <h1 className="heading-serif text-4xl text-bone">Your bag is empty</h1>
-        <p className="mt-4 text-bone/55">You need items in your cart to checkout.</p>
-        <Link to="/shop" className="btn-primary mt-8">Browse the collection</Link>
+      <div className="container-site storefront-section">
+        <div className="card-surface px-5 py-16 text-center sm:py-24">
+          <h1 className="storefront-title">Your bag is empty</h1>
+          <Link to="/shop" className="btn-primary mt-7">Browse the collection</Link>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="container-site py-12 md:py-16">
-      <div className="mb-10">
-        <Link to="/cart" className="text-sm font-medium text-bone/60 hover:text-bone transition-colors inline-flex items-center gap-2">
-          <ArrowRight width={14} height={14} className="rotate-180" /> Back to Cart
+    <div className="container-site storefront-section">
+      <header className="mb-7 border-b border-bone/15 pb-6 sm:mb-9">
+        <Link to="/cart" className="inline-flex items-center gap-2 text-sm font-semibold text-bone underline underline-offset-4">
+          <ArrowRight width={14} height={14} className="rotate-180" /> Back to bag
         </Link>
-        <h1 className="heading-serif mt-4 text-3xl text-bone sm:text-4xl">Checkout</h1>
-      </div>
+        <h1 className="storefront-title mt-4">Checkout</h1>
+      </header>
 
-      <div className="grid gap-10 lg:grid-cols-[1.6fr_1fr]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-8">
         {/* Left Side: Forms */}
-        <form onSubmit={placeOrder} className="space-y-10">
+        <form onSubmit={placeOrder} className="space-y-4 sm:space-y-6">
           {/* Contact */}
-          <section className="card-surface p-6 sm:p-8">
-            <h2 className="heading-serif text-xl text-bone mb-6">Contact Information</h2>
+          <section className="card-surface p-5 sm:p-7">
+            <h2 className="mb-5 text-2xl font-bold tracking-tight text-bone">Contact information</h2>
             <div>
               <label htmlFor="checkout-email" className="mb-2 block text-sm font-medium text-bone/80">Email Address *</label>
               <input
@@ -249,15 +250,15 @@ export default function Checkout() {
               />
             </div>
             {!user && (
-              <p className="mt-3 text-sm text-bone/50">
-                Already have an account? <Link to="/account" className="text-gold hover:underline">Log in</Link>
+              <p className="mt-3 text-sm text-bone/75">
+                Already have an account? <Link to="/account" className="font-semibold text-bone underline underline-offset-4">Log in</Link>
               </p>
             )}
           </section>
 
           {/* Shipping */}
-          <section className="card-surface p-6 sm:p-8">
-            <h2 className="heading-serif text-xl text-bone mb-6">Delivery Location</h2>
+          <section className="card-surface p-5 sm:p-7">
+            <h2 className="mb-5 text-2xl font-bold tracking-tight text-bone">Delivery address</h2>
             <div className="grid gap-5 sm:grid-cols-2">
               <div>
                 <label htmlFor="checkout-firstName" className="mb-2 block text-sm font-medium text-bone/80">First Name *</label>
@@ -331,7 +332,7 @@ export default function Checkout() {
                     return (
                       <label
                         key={z.id}
-                        className={`flex cursor-pointer items-center justify-between gap-3 rounded-xl border p-3.5 transition-colors ${zoneId === z.id ? 'border-gold bg-gold/5' : 'border-bone/10 hover:border-bone/30'}`}
+                        className={`flex cursor-pointer items-center justify-between gap-3 border p-3.5 transition-colors ${zoneId === z.id ? 'border-bone bg-[#ece4d7]' : 'border-bone/20 hover:border-bone/50'}`}
                       >
                         <span className="flex items-center gap-3">
                           <input
@@ -340,11 +341,11 @@ export default function Checkout() {
                             value={z.id}
                             checked={zoneId === z.id}
                             onChange={() => setZoneId(z.id)}
-                            className="h-4 w-4 accent-gold"
+                            className="h-4 w-4 shrink-0 accent-bone"
                           />
                           <span>
                             <span className="block text-sm font-medium text-bone">{z.name}</span>
-                            {z.eta && <span className="block text-xs text-bone/50">{z.eta}</span>}
+                            {z.eta && <span className="block text-xs text-bone/75">{z.eta}</span>}
                           </span>
                         </span>
                         <span className="text-sm font-semibold text-bone">{fee === 0 ? 'Free' : formatPrice(fee)}</span>
@@ -357,10 +358,10 @@ export default function Checkout() {
           </section>
 
           {/* Payment */}
-          <section className="card-surface p-6 sm:p-8">
-            <h2 className="heading-serif text-xl text-bone mb-6">Payment</h2>
-            <div className="flex items-start gap-4 rounded-xl border border-gold bg-gold/5 p-4">
-              <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gold text-sm font-bold text-ink">₵</span>
+          <section className="card-surface p-5 sm:p-7">
+            <h2 className="mb-5 text-2xl font-bold tracking-tight text-bone">Payment</h2>
+            <div className="flex items-start gap-4 border border-bone/15 bg-[#ece4d7] p-4">
+              <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full bg-bone text-sm font-bold text-[#fffaf3]" aria-hidden="true">₵</span>
               <div>
                 <p className="font-medium text-bone">Mobile Money (MoMo)</p>
                 <p className="mt-1 text-sm text-bone/60">
@@ -370,14 +371,14 @@ export default function Checkout() {
               </div>
             </div>
 
-            {error && <p className="mt-5 text-sm text-red-400 p-4 bg-red-400/10 rounded-lg">{error}</p>}
+            {error && <p className="mt-5 bg-red-800/10 p-4 text-sm text-red-800" role="alert">{error}</p>}
 
             {!settings.ordersOpen && (
-              <p className="mt-5 rounded-lg bg-gold/10 p-4 text-sm text-gold">{settings.closedMessage}</p>
+              <p className="mt-5 bg-[#ece4d7] p-4 text-sm font-medium text-bone">{settings.closedMessage}</p>
             )}
 
             {hasUnavailable && (
-              <div className="mt-5 rounded-lg bg-red-500/10 p-4 text-sm text-red-500" role="alert">
+              <div className="mt-5 bg-red-800/10 p-4 text-sm text-red-800" role="alert">
                 Some items in your bag just sold out.{' '}
                 <button
                   type="button"
@@ -390,7 +391,7 @@ export default function Checkout() {
               </div>
             )}
 
-            <button type="submit" disabled={placing || !settings.ordersOpen || hasUnavailable} className="btn-primary mt-8 w-full py-4 text-lg">
+            <button type="submit" disabled={placing || !settings.ordersOpen || hasUnavailable} className="btn-primary mt-6 w-full py-4">
               {placing ? 'Placing order…' : `Place Order · ${formatPrice(total)}`}
             </button>
           </section>
@@ -398,8 +399,8 @@ export default function Checkout() {
 
         {/* Right Side: Order Summary */}
         <div className="lg:sticky lg:top-28 lg:self-start">
-          <div className="card-surface p-7">
-            <h2 className="heading-serif text-xl text-bone mb-6">Order Summary</h2>
+          <div className="card-surface p-5 sm:p-7">
+            <h2 className="mb-5 text-2xl font-bold tracking-tight text-bone">Order summary</h2>
             
             <ul className="divide-y divide-bone/10 mb-6">
               {items.map((item) => (
@@ -414,18 +415,18 @@ export default function Checkout() {
                         e.currentTarget.onerror = null;
                         e.currentTarget.src = '/assets/Created_with_purpose.webp';
                       }}
-                      className="h-16 w-16 rounded-md object-cover border border-bone/10"
+                      className="h-16 w-14 object-cover"
                     />
-                    <span className="absolute -top-2 -right-2 flex h-5 w-5 items-center justify-center rounded-full bg-bone text-[10px] font-bold text-ink">
+                    <span className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-bone text-[10px] font-bold text-[#fffaf3]">
                       {item.quantity}
                     </span>
                   </div>
-                  <div className="flex flex-1 flex-col justify-center">
+                  <div className="flex min-w-0 flex-1 flex-col justify-center">
                     <p className="text-sm font-medium text-bone">{item.name}</p>
-                    <p className="text-xs text-bone/50">{item.colorLabel ?? item.color} · {item.size}</p>
-                    {item.soldOut && <p className="text-xs font-semibold text-red-500">Sold out</p>}
+                    <p className="text-xs text-bone/75">{item.colorLabel ?? item.color} · {item.size}</p>
+                    {item.soldOut && <p className="text-xs font-semibold text-red-800">Sold out</p>}
                   </div>
-                  <p className="text-sm font-medium text-gold self-center">{formatPrice(item.price * item.quantity)}</p>
+                  <p className="shrink-0 self-center text-sm font-bold tabular-nums text-bone">{formatPrice(item.price * item.quantity)}</p>
                 </li>
               ))}
             </ul>
@@ -433,20 +434,20 @@ export default function Checkout() {
             {/* Coupon Code Section */}
             <div className="my-6 border-y border-bone/10 py-5">
               {couponApplied ? (
-                <div className="rounded-xl border border-gold/40 bg-gold/10 p-3.5">
+                <div className="border border-bone/20 bg-[#ece4d7] p-3.5">
                   <div className="flex items-center justify-between">
                     <div className="flex flex-col">
-                      <span className="font-mono text-xs font-bold text-gold uppercase tracking-wider">
+                      <span className="font-mono text-xs font-bold uppercase tracking-wider text-bone">
                         {couponApplied.code}
                       </span>
                       <span className="text-xs text-bone/60">{couponApplied.label || describeOffer(couponApplied)}</span>
                     </div>
-                    <button type="button" onClick={removeCoupon} className="text-xs text-bone/50 hover:text-bone underline">
+                    <button type="button" onClick={removeCoupon} className="text-xs text-[color:var(--storefront-muted)] hover:text-bone underline">
                       Remove
                     </button>
                   </div>
                   {!couponMeetsMinimum && (
-                    <p className="mt-2 text-xs text-red-400">
+                    <p className="mt-2 text-xs text-red-800">
                       Add {formatPrice(couponApplied.minSubtotal - subtotal)} more to use this code.
                     </p>
                   )}
@@ -469,22 +470,22 @@ export default function Checkout() {
                       }}
                       placeholder="Discount code"
                       autoComplete="off"
-                      className="flex-1 rounded-xl border border-bone/20 bg-ink-800/80 px-4 py-2.5 text-sm uppercase text-bone placeholder-bone/40 outline-none focus:border-gold"
+                      className="field min-w-0 flex-1 uppercase placeholder:normal-case"
                     />
                     <button
                       type="button"
                       onClick={() => void applyCoupon(couponInput)}
                       disabled={validatingCoupon || !couponInput.trim()}
-                      className="rounded-xl border border-bone/20 bg-ink-700 px-4 py-2.5 text-sm font-semibold text-bone hover:border-gold hover:text-gold transition disabled:opacity-40"
+                      className="btn-outline shrink-0 px-4"
                     >
                       {validatingCoupon ? 'Checking...' : 'Apply'}
                     </button>
                   </div>
-                  {couponError && <p className="text-xs text-red-400" role="alert">{couponError}</p>}
+                  {couponError && <p className="text-xs text-red-800" role="alert">{couponError}</p>}
 
                   {offers.length > 0 && (
                     <div className="pt-2">
-                      <p className="mb-2 text-[11px] font-semibold uppercase tracking-widest text-bone/40">Available offers</p>
+                      <p className="mb-2 text-[11px] font-semibold uppercase tracking-widest text-[color:var(--storefront-muted)]">Available offers</p>
                       <ul className="space-y-2">
                         {offers.map((o) => (
                           <li key={o.code}>
@@ -492,13 +493,13 @@ export default function Checkout() {
                               type="button"
                               onClick={() => void applyCoupon(o.code)}
                               disabled={validatingCoupon}
-                              className="flex w-full items-center justify-between gap-3 rounded-lg border border-dashed border-gold/40 px-3 py-2 text-left transition hover:bg-gold/5 disabled:opacity-50"
+                              className="flex w-full items-center justify-between gap-3 border border-dashed border-bone/25 px-3 py-2 text-left transition hover:bg-[#ece4d7] disabled:opacity-50"
                             >
                               <span>
-                                <span className="block font-mono text-xs font-bold text-gold">{o.code}</span>
-                                <span className="block text-xs text-bone/55">{o.label || describeOffer(o)}</span>
+                                <span className="block font-mono text-xs font-bold text-bone">{o.code}</span>
+                                <span className="block text-xs text-[color:var(--storefront-muted)]">{o.label || describeOffer(o)}</span>
                               </span>
-                              <span className="text-xs font-semibold text-gold">Apply</span>
+                              <span className="text-xs font-semibold text-bone underline underline-offset-4">Apply</span>
                             </button>
                           </li>
                         ))}
@@ -509,19 +510,19 @@ export default function Checkout() {
               )}
             </div>
 
-            <dl className="space-y-3 text-sm">
+            <dl className="space-y-3 text-sm tabular-nums">
               <div className="flex justify-between text-bone/65">
                 <dt>Subtotal</dt>
                 <dd>{formatPrice(subtotal)}</dd>
               </div>
               {couponApplied && discount > 0 && (
-                <div className="flex justify-between text-gold">
+                <div className="flex justify-between text-red-800">
                   <dt>Discount{couponApplied.kind === 'percent' ? ` (${couponApplied.value}%)` : ''}</dt>
                   <dd>-{formatPrice(discount)}</dd>
                 </div>
               )}
               {freeShippingPromo && baseShipping > 0 && (
-                <div className="flex justify-between text-gold">
+                <div className="flex justify-between text-red-800">
                   <dt>Free Delivery Promo</dt>
                   <dd>-{formatPrice(baseShipping)}</dd>
                 </div>
@@ -532,7 +533,7 @@ export default function Checkout() {
               </div>
               <div className="flex justify-between border-t border-bone/10 pt-4 mt-4 text-base font-medium text-bone">
                 <dt>Total{needsZone && baseShipping > 0 && !freeShippingPromo ? ' (before delivery)' : ''}</dt>
-                <dd className="font-serif text-xl text-gold">{formatPrice(total)}</dd>
+                <dd className="text-xl font-bold text-bone">{formatPrice(total)}</dd>
               </div>
             </dl>
           </div>

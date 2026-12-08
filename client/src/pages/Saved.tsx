@@ -16,18 +16,19 @@ export default function Saved() {
     .slice(0, 4);
 
   return (
-    <div className="container-site py-12 md:py-16">
-      <p className="eyebrow mb-3">Saved for later</p>
-      <h1 className="heading-serif text-3xl text-bone sm:text-5xl">Your saved pieces</h1>
-      <p className="mt-4 text-bone/55">Tap the heart on any piece to keep it here. Saved on this device.</p>
+    <div className="container-site storefront-section">
+      <header className="mb-7 border-b border-bone/15 pb-6 sm:mb-9">
+        <h1 className="storefront-title">Saved pieces</h1>
+        <p className="mt-3 text-sm text-bone/75">Tap the heart on any piece to save it on this device.</p>
+      </header>
 
       {savedProducts.length === 0 ? (
-        <div className="py-16 text-center">
-          <p className="text-lg font-medium text-bone">Nothing saved yet.</p>
-          <Link to="/shop" className="btn-primary mt-6">Browse the collection</Link>
+        <div className="card-surface px-5 py-14 text-center sm:py-20">
+          <h2 className="text-xl font-bold tracking-tight text-bone">Nothing saved yet</h2>
+          <Link to="/shop" className="btn-primary mt-5">Browse the collection</Link>
         </div>
       ) : (
-        <div className="mt-10 grid grid-cols-1 gap-x-5 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-x-3 gap-y-8 md:grid-cols-3 md:gap-x-6 lg:grid-cols-4">
           {savedProducts.map((p) => (
             <ProductCard key={p.id} product={p} />
           ))}
@@ -35,9 +36,9 @@ export default function Saved() {
       )}
 
       {recentProducts.length > 0 && (
-        <section className="mt-20">
-          <h2 className="heading-serif mb-6 text-2xl text-bone">Recently viewed</h2>
-          <div className="grid grid-cols-1 gap-x-5 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+        <section className="mt-16 border-t border-bone/15 pt-7 sm:mt-20">
+          <h2 className="mb-6 text-2xl font-bold tracking-tight text-bone">Recently viewed</h2>
+          <div className="grid grid-cols-2 gap-x-3 gap-y-8 md:grid-cols-3 md:gap-x-6 lg:grid-cols-4">
             {recentProducts.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}

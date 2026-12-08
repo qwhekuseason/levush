@@ -72,7 +72,7 @@ export default function Logo({ className }: LogoProps) {
       onFocus={replay}
       onTouchStart={replay}
     >
-      <LogoSvg variant="full" motion={flutter ? 'once' : 'none'} flutterKey={flutter} className="h-12 w-auto md:h-14" title="Levush" />
+      <LogoSvg variant="full" motion={flutter ? 'once' : 'none'} flutterKey={flutter} className="pointer-events-none h-12 w-auto md:h-14" title="Levush" />
     </Link>
   );
 }
