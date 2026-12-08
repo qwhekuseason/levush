@@ -23,6 +23,7 @@ const LOOKBOOK_COVER = [
   { slug: 'light-of-the-world', title: 'Light of the World', reference: 'Matthew 5:14' },
 ];
 const LOOKBOOK_PORTRAIT = { slug: 'excellent', title: 'Excellent', reference: 'Daniel 6:3' };
+const [scriptureHeading, ...scriptureVerses] = verseChips;
 const ARROW = <ArrowRight width={17} height={17} />;
 
 export default function Home() {
@@ -30,16 +31,18 @@ export default function Home() {
   const { hash, search } = useLocation();
   const { settings } = useStoreSettings();
   const { hero, featuredIds, sections, intro, story } = settings.homepage;
+  const previewScripture = import.meta.env.DEV && hash === '#scripture-title';
+  const scrollToScripture = hash === '#scripture-title' && (previewScripture || sections.some(({ key, visible }) => key === 'marquee' && visible));
   const looks = useMemo(() => buildLooks(products), [products]);
   const [opening, setOpening] = useState(false);
 
   useEffect(() => {
-    if (hash !== '#lookbook-title' && hash !== '#levush-promise') return;
+    if (hash !== '#lookbook-title' && hash !== '#levush-promise' && !scrollToScripture) return;
     const frame = requestAnimationFrame(() => {
       document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'instant' as ScrollBehavior });
     });
     return () => cancelAnimationFrame(frame);
-  }, [hash]);
+  }, [hash, scrollToScripture]);
 
   const storyProduct = products.find((product) => product.id === story.productId);
   const storyColor = storyProduct?.colorways.find((color) => color.name === story.color);
@@ -219,12 +222,18 @@ export default function Home() {
       </>
     ),
     marquee: (
-      <section className="border-y border-black/15 bg-[#eae2d5]" aria-label="Scripture verses">
-        <ul className="container-site flex flex-wrap gap-x-8 gap-y-2 py-5 text-sm">
-          {verseChips.map(({ snippet, reference }) => (
-            <li key={snippet}>“{snippet}” <span className="text-[#60564e]">· {reference}</span></li>
-          ))}
-        </ul>
+      <section className="home-scripture" aria-labelledby="scripture-title">
+        <div className="container-site home-scripture-layout">
+          <h2 id="scripture-title" className="home-label scroll-mt-32">{scriptureHeading.snippet}</h2>
+          <div className="home-scripture-verses">
+            {scriptureVerses.map(({ snippet, reference }) => (
+              <figure key={reference}>
+                <blockquote>“{snippet}”</blockquote>
+                <figcaption>{reference}</figcaption>
+              </figure>
+            ))}
+          </div>
+        </div>
       </section>
     ),
     collections: collections.length > 0 ? (
@@ -301,7 +310,8 @@ export default function Home() {
           </div>
           {looks.length > 0 && <RunwayLooks looks={looks} opening={opening} />}
         </section>
-        {sections.filter((section) => section.visible).map(({ key }) => (
+        {previewScripture && homepageSections.marquee}
+        {sections.filter(({ key, visible }) => visible && !(previewScripture && key === 'marquee')).map(({ key }) => (
           homepageSections[key] && <div key={key}>{homepageSections[key]}</div>
         ))}
       </div>

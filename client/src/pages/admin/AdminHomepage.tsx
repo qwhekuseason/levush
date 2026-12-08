@@ -7,7 +7,7 @@ import { classNames, productImage } from '@/lib/format';
 import type { HomeSectionKey, HomepageSettings } from '@/types';
 
 const SECTION_INFO: Record<HomeSectionKey, { name: string; desc: string }> = {
-  marquee: { name: 'Verse strip', desc: 'A row of scripture quotes' },
+  marquee: { name: 'Verse strip', desc: 'Featured scripture with supporting verses' },
   featured: { name: 'New & Noted', desc: 'Your picked products' },
   story: { name: 'From Verse to Garment', desc: 'A featured verse and the garment it inspired' },
   lookbook: { name: 'Studio Lookbook', desc: 'An editorial studio portrait' },
