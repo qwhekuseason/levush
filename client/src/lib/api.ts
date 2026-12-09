@@ -66,11 +66,13 @@ export const api = {
       couponCode?: string | null;
       deliveryZoneId?: string | null;
     },
-    auth?: string | null
+    auth?: string | null,
+    /** same key for retries of the same order, so a lost reply can't create a duplicate */
+    idempotencyKey?: string
   ) =>
     request<{ id: string; status: string; total: number; discount: number; shipping: number }>(
       '/orders',
-      { method: 'POST', body: JSON.stringify(input) },
+      { method: 'POST', body: JSON.stringify(input), headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {} },
       auth
     ),
   listMyOrders: (auth: string) => request<Order[]>('/orders/mine', {}, auth),

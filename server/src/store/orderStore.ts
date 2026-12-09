@@ -70,6 +70,19 @@ const COLLECTION = 'orders';
 /** Raised when a coupon is rejected at order time; message is shopper-facing. */
 export class CouponRejectedError extends Error {}
 
+/** Raised when an Idempotency-Key is reused for a different order. */
+export class IdempotencyMismatchError extends Error {}
+
+const IDEMPOTENCY = 'idempotencyKeys';
+const IDEMPOTENCY_TTL_MS = 24 * 60 * 60_000;
+
+/** Optional retry protection: the same key + same request returns the first order. */
+export interface IdempotencyInput {
+  key: string;
+  /** hash of the validated request; a different request under the same key is refused */
+  requestHash: string;
+}
+
 /**
  * Create an order, redeeming `couponCode` (if any) atomically: the coupon's
  * limits are re-checked, its usage counter bumped and a redemption recorded in
@@ -78,12 +91,29 @@ export class CouponRejectedError extends Error {}
  */
 export async function placeOrder(
   input: Omit<Order, 'id' | 'status' | 'createdAt' | 'discount' | 'couponCode' | 'total'>,
-  couponCode: string | null
-): Promise<Order> {
+  couponCode: string | null,
+  idempotency?: IdempotencyInput
+): Promise<{ order: Order; replayed: boolean }> {
   const id = `LV-${randomUUID().slice(0, 8).toUpperCase()}`;
   const email = input.email.trim().toLowerCase();
+  const idemRef = idempotency ? db.collection(IDEMPOTENCY).doc(idempotency.key) : null;
 
+  // The key record is read and written in the same transaction as the order, so
+  // two simultaneous retries can't both create an order (Firestore retries the
+  // loser, which then sees the record and replays).
   return db.runTransaction(async (tx) => {
+    if (idemRef && idempotency) {
+      const seen = await tx.get(idemRef);
+      const rec = seen.data() as { requestHash: string; orderId: string; expiresAt: number } | undefined;
+      if (rec && rec.expiresAt > Date.now()) {
+        if (rec.requestHash !== idempotency.requestHash) {
+          throw new IdempotencyMismatchError('This checkout was already used for a different order. Please refresh the page and try again.');
+        }
+        const prior = await tx.get(db.collection(COLLECTION).doc(rec.orderId));
+        if (prior.exists) return { order: prior.data() as Order, replayed: true };
+      }
+    }
+
     let discount = 0;
     let shipping = input.shipping;
     let appliedCode: string | null = null;
@@ -124,12 +154,15 @@ export async function placeOrder(
       createdAt: Date.now(),
     };
     tx.set(db.collection(COLLECTION).doc(id), order);
-    return order;
+    if (idemRef && idempotency) {
+      tx.set(idemRef, { requestHash: idempotency.requestHash, orderId: id, createdAt: Date.now(), expiresAt: Date.now() + IDEMPOTENCY_TTL_MS });
+    }
+    return { order, replayed: false };
   });
 }
 
 export async function listOrdersForUser(uid: string): Promise<Order[]> {
-  const snap = await db.collection(COLLECTION).where('uid', '==', uid).get();
+  const snap = await db.collection(COLLECTION).where('uid', '==', uid).limit(200).get();
   return snap.docs.map((d) => d.data() as Order).sort((a, b) => b.createdAt - a.createdAt);
 }
 

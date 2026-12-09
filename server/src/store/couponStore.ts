@@ -136,7 +136,7 @@ export async function customerRedemptions(code: string, email: string | null | u
 }
 
 export async function listAllCoupons(): Promise<Coupon[]> {
-  const snap = await db.collection(COLLECTION).get();
+  const snap = await db.collection(COLLECTION).limit(500).get();
   return snap.docs.map((d) => normalizeCoupon(d.data())).sort((a, b) => b.createdAt - a.createdAt);
 }
 

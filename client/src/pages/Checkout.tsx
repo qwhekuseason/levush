@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
@@ -107,6 +107,8 @@ export default function Checkout() {
     setCouponError(null);
   };
 
+  const idemRef = useRef<{ payload: string; key: string } | null>(null);
+
   const placeOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -128,32 +130,34 @@ export default function Checkout() {
     setPlacing(true);
     try {
       const header = await authHeader();
-      const res = await api.createOrder(
-        {
-          email,
-          couponCode: couponApplied?.code ?? null,
-          deliveryZoneId: zone?.id ?? null,
-          shippingAddress: {
-            firstName,
-            lastName,
-            address,
-            city,
-            phone,
-          },
-          paymentMethod: 'Mobile Money',
-          items: items.map((i) => ({
-            productId: i.productId,
-            name: i.name,
-            image: i.image.startsWith('data:') ? undefined : i.image,
-            color: i.colorLabel ?? i.color,
-            colorKey: i.color,
-            size: i.size,
-            quantity: i.quantity,
-            price: i.price,
-          })),
+      const input = {
+        email,
+        couponCode: couponApplied?.code ?? null,
+        deliveryZoneId: zone?.id ?? null,
+        shippingAddress: {
+          firstName,
+          lastName,
+          address,
+          city,
+          phone,
         },
-        header
-      );
+        paymentMethod: 'Mobile Money',
+        items: items.map((i) => ({
+          productId: i.productId,
+          name: i.name,
+          image: i.image.startsWith('data:') ? undefined : i.image,
+          color: i.colorLabel ?? i.color,
+          colorKey: i.color,
+          size: i.size,
+          quantity: i.quantity,
+          price: i.price,
+        })),
+      };
+      // One key per distinct order attempt: retrying the same order reuses it,
+      // changing the bag or details starts a new one.
+      const payload = JSON.stringify(input);
+      if (idemRef.current?.payload !== payload) idemRef.current = { payload, key: crypto.randomUUID() };
+      const res = await api.createOrder(input, header, idemRef.current.key);
       const order: PlacedOrder = {
         id: res.id,
         items: items.map((i) => ({

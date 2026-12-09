@@ -36,7 +36,7 @@ export async function createReview(r: Review): Promise<Review> {
 }
 
 export async function approvedReviewsFor(productId: string): Promise<{ reviews: PublicReview[]; average: number; count: number }> {
-  const snap = await db.collection(COLLECTION).where('productId', '==', productId).get();
+  const snap = await db.collection(COLLECTION).where('productId', '==', productId).limit(500).get();
   const approved = snap.docs
     .map((d) => d.data() as Review)
     .filter((r) => r.status === 'approved')

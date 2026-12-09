@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { Router } from '../lib/router.js';
 import { requireAdmin, resolveCaller } from '../lib/auth.js';
 import { rateLimit } from '../lib/rateLimit.js';
@@ -5,6 +6,7 @@ import { getProductsByIds, isSoldOut } from '../store/productStore.js';
 import { findZone, getSettings, shippingFor } from '../store/settingsStore.js';
 import {
   CouponRejectedError,
+  IdempotencyMismatchError,
   ORDER_ID_RE,
   ORDER_STATUSES,
   placeOrder,
@@ -25,8 +27,16 @@ const orderLimit = rateLimit({
   message: 'You’ve placed several orders in a short time. Please wait a few minutes or reach us on WhatsApp.',
 });
 
+// Clients send a fresh random key per checkout attempt so a retried request
+// (e.g. the reply was lost on a flaky connection) can't create a second order.
+const IDEMPOTENCY_KEY_RE = /^[A-Za-z0-9_-]{16,64}$/;
+
 router.post('/', orderLimit, async (req, res) => {
   const { items, email, couponCode, shippingAddress, paymentMethod, deliveryZoneId } = req.body ?? {};
+  const idemKey = req.get('Idempotency-Key');
+  if (idemKey !== undefined && !IDEMPOTENCY_KEY_RE.test(idemKey)) {
+    return res.status(400).json({ error: 'Invalid Idempotency-Key (16–64 letters, digits, - or _).' });
+  }
   const settings = await getSettings();
 
   if (!settings.ordersOpen) {
@@ -99,28 +109,30 @@ router.post('/', orderLimit, async (req, res) => {
   }
 
   const caller = await resolveCaller(req);
+  const orderInput = {
+    email,
+    uid: caller?.uid ?? null,
+    shippingAddress: {
+      firstName: field(addr.firstName),
+      lastName: field(addr.lastName),
+      address: field(addr.address),
+      city: field(addr.city),
+      phone: field(addr.phone),
+    },
+    // Firestore rejects `undefined` fields, so omit rather than set them.
+    ...(paymentMethod ? { paymentMethod: String(paymentMethod).slice(0, 60) } : {}),
+    ...(zone ? { delivery: { id: zone.id, name: zone.name, eta: zone.eta } } : {}),
+    items: validItems,
+    subtotal,
+    shipping: shippingFor(subtotal, settings, zone?.id),
+  };
+  const coupon = couponCode ? String(couponCode) : null;
+  // Hash of what will actually be ordered (validated values, not raw input).
+  const requestHash = createHash('sha256').update(JSON.stringify([orderInput, coupon])).digest('hex');
   try {
-    const order = await placeOrder(
-      {
-        email,
-        uid: caller?.uid ?? null,
-        shippingAddress: {
-          firstName: field(addr.firstName),
-          lastName: field(addr.lastName),
-          address: field(addr.address),
-          city: field(addr.city),
-          phone: field(addr.phone),
-        },
-        // Firestore rejects `undefined` fields, so omit rather than set them.
-        ...(paymentMethod ? { paymentMethod: String(paymentMethod).slice(0, 60) } : {}),
-        ...(zone ? { delivery: { id: zone.id, name: zone.name, eta: zone.eta } } : {}),
-        items: validItems,
-        subtotal,
-        shipping: shippingFor(subtotal, settings, zone?.id),
-      },
-      couponCode ? String(couponCode) : null
-    );
-    res.status(201).json({
+    const { order, replayed } = await placeOrder(orderInput, coupon, idemKey ? { key: idemKey, requestHash } : undefined);
+    if (replayed) res.set('Idempotent-Replayed', 'true');
+    res.status(replayed ? 200 : 201).json({
       id: order.id,
       status: order.status,
       total: order.total,
@@ -129,6 +141,7 @@ router.post('/', orderLimit, async (req, res) => {
     });
   } catch (e) {
     if (e instanceof CouponRejectedError) return res.status(409).json({ error: e.message, coupon: true });
+    if (e instanceof IdempotencyMismatchError) return res.status(422).json({ error: e.message });
     console.error('[orders] create failed:', e);
     res.status(500).json({ error: 'Could not place your order. Please try again.' });
   }

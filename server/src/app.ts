@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import { randomUUID } from 'node:crypto';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import cors from 'cors';
 import { firebaseReady } from './lib/firebaseAdmin.js';
@@ -47,9 +48,22 @@ app.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
   const e = err as { type?: string; status?: number };
   if (e?.type === 'entity.parse.failed') return res.status(400).json({ error: 'The request body isn’t valid JSON.' });
   if (e?.type === 'entity.too.large') return res.status(413).json({ error: 'The request is too large.' });
-  console.error(`[api] ${req.method} ${req.path} failed:`, err);
+  // One structured line per failure; trace_id matches the id returned to the client
+  // (and Vercel's own request id), so a customer's report can be found in the logs.
+  const traceId = String(req.headers['x-vercel-id'] ?? '') || randomUUID();
+  console.error(
+    JSON.stringify({
+      timestamp: new Date().toISOString(),
+      level: 'error',
+      service: 'levush-api',
+      trace_id: traceId,
+      method: req.method,
+      path: req.path,
+      error: err instanceof Error ? { name: err.name, message: err.message, stack: err.stack } : String(err),
+    })
+  );
   if (res.headersSent) return;
-  res.status(500).json({ error: 'Something went wrong. Please try again.' });
+  res.status(500).json({ error: 'Something went wrong. Please try again.', trace_id: traceId });
 });
 
 initProducts().catch((e) => console.warn('[products] seed skipped:', e?.message));

@@ -176,6 +176,11 @@ describe('Input hygiene (A05 / API4)', () => {
     assert.equal(r.status, 413);
   });
 
+  test('POST /api/orders rejects a malformed Idempotency-Key → 400 before touching data', async () => {
+    const r = await call('POST', '/api/orders', { body: { items: [] }, headers: { 'Idempotency-Key': 'bad key!' } });
+    assert.equal(r.status, 400);
+  });
+
   test('order tracking rejects malformed order numbers → 400', async () => {
     const r = await call('POST', '/api/orders/track', { body: { id: '../../coupons/SECRET', phone: '0241234567' } });
     assert.equal(r.status, 400);
