@@ -1,5 +1,6 @@
-import { Router } from 'express';
+import { Router } from '../lib/router.js';
 import { requireAdmin } from '../lib/auth.js';
+import { rateLimit } from '../lib/rateLimit.js';
 import {
   CouponConflictError,
   couponStatus,
@@ -8,6 +9,7 @@ import {
   deleteCoupon,
   evaluateCoupon,
   findCoupon,
+  isCouponCode,
   listAllCoupons,
   listPublicCoupons,
   normalizeCode,
@@ -43,7 +45,10 @@ router.get('/public', async (_req, res) => {
  * Preview a code at checkout. The order endpoint re-checks everything inside a
  * transaction, so this is advisory only.
  */
-router.post('/validate', async (req, res) => {
+// Hidden codes are only as secret as they are hard to guess: slow down guessing.
+const validateLimit = rateLimit({ max: 30, windowMs: 10 * 60_000, message: 'Too many attempts — please try again in a few minutes.' });
+
+router.post('/validate', validateLimit, async (req, res) => {
   const code = normalizeCode(String(req.body?.code ?? ''));
   if (!code) return res.status(400).json({ valid: false, error: 'Enter a code.' });
   const subtotal = Math.max(0, Number(req.body?.subtotal) || 0);
@@ -68,6 +73,7 @@ router.get('/', requireAdmin, async (_req, res) => {
 });
 
 router.get('/:code/redemptions', requireAdmin, async (req, res) => {
+  if (!isCouponCode(req.params.code)) return res.status(404).json({ error: 'Coupon not found.' });
   const snap = await redemptionsOf(req.params.code).orderBy('at', 'desc').limit(200).get();
   res.json(snap.docs.map((d) => d.data()));
 });

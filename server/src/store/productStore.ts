@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { db } from '../lib/firebaseAdmin.js';
+import { isDocId } from '../lib/router.js';
 
 export type ColorwayName = string;
 export type ProductTier = 'core' | 'limited';
@@ -1066,6 +1067,7 @@ export async function createProduct(input: Partial<Product>): Promise<Product> {
 }
 
 export async function updateProduct(id: string, patch: Partial<Product>): Promise<Product | null> {
+  if (!isDocId(id)) return null;
   const ref = db.collection(COLLECTION).doc(id);
   const snap = await ref.get();
   if (!snap.exists) return null;
@@ -1080,6 +1082,7 @@ export async function updateProduct(id: string, patch: Partial<Product>): Promis
 }
 
 export async function deleteProduct(id: string): Promise<boolean> {
+  if (!isDocId(id)) return false;
   const ref = db.collection(COLLECTION).doc(id);
   const snap = await ref.get();
   if (!snap.exists) return false;
@@ -1089,6 +1092,7 @@ export async function deleteProduct(id: string): Promise<boolean> {
 
 /** Price lookup directly from Firestore for order validation. */
 export async function priceOf(productId: string): Promise<number | undefined> {
+  if (!isDocId(productId)) return undefined;
   const doc = await db.collection(COLLECTION).doc(productId).get();
   if (doc.exists) {
     return (doc.data() as Product).price;
@@ -1099,7 +1103,7 @@ export async function priceOf(productId: string): Promise<number | undefined> {
 
 /** Fetch several products in one round-trip (missing ids are omitted). */
 export async function getProductsByIds(ids: string[]): Promise<Map<string, Product>> {
-  const unique = [...new Set(ids)];
+  const unique = [...new Set(ids)].filter(isDocId);
   const out = new Map<string, Product>();
   if (!unique.length) return out;
   const snaps = await db.getAll(...unique.map((id) => db.collection(COLLECTION).doc(id)));

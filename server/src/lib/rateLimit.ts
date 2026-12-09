@@ -23,7 +23,10 @@ export function rateLimit(opts: { max: number; windowMs: number; message: string
     const ip = clientIp(req);
     const entry = hits.get(ip);
     if (entry && entry.reset > now) {
-      if (entry.n >= opts.max) return res.status(429).json({ error: opts.message });
+      if (entry.n >= opts.max) {
+        res.set('Retry-After', String(Math.ceil((entry.reset - now) / 1000)));
+        return res.status(429).json({ error: opts.message });
+      }
       entry.n += 1;
     } else {
       hits.set(ip, { n: 1, reset: now + opts.windowMs });

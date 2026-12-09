@@ -1,4 +1,5 @@
-import { Router, type Request } from 'express';
+import type { Request } from 'express';
+import { Router } from '../lib/router.js';
 import { getProductBySlug, listProducts } from '../store/productStore.js';
 
 const router = Router();

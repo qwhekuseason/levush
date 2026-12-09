@@ -1,4 +1,5 @@
 import { db } from '../lib/firebaseAdmin.js';
+import { isDocId } from '../lib/router.js';
 
 export type ReviewStatus = 'pending' | 'approved' | 'rejected';
 
@@ -61,6 +62,7 @@ export async function listReviews(): Promise<Review[]> {
 }
 
 export async function setReviewStatus(id: string, status: ReviewStatus): Promise<Review | null> {
+  if (!isDocId(id)) return null;
   const ref = db.collection(COLLECTION).doc(id);
   const snap = await ref.get();
   if (!snap.exists) return null;
@@ -69,6 +71,7 @@ export async function setReviewStatus(id: string, status: ReviewStatus): Promise
 }
 
 export async function deleteReview(id: string): Promise<boolean> {
+  if (!isDocId(id)) return false;
   const ref = db.collection(COLLECTION).doc(id);
   if (!(await ref.get()).exists) return false;
   await ref.delete();

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { db } from '../lib/firebaseAdmin.js';
+import { isDocId } from '../lib/router.js';
 
 /** A message sent from the Contact page. */
 export interface ContactMessage {
@@ -26,6 +27,7 @@ export async function listMessages(): Promise<ContactMessage[]> {
 }
 
 export async function setMessageRead(id: string, read: boolean): Promise<ContactMessage | null> {
+  if (!isDocId(id)) return null;
   const ref = db.collection(COLLECTION).doc(id);
   const snap = await ref.get();
   if (!snap.exists) return null;
@@ -34,6 +36,7 @@ export async function setMessageRead(id: string, read: boolean): Promise<Contact
 }
 
 export async function deleteMessage(id: string): Promise<boolean> {
+  if (!isDocId(id)) return false;
   const ref = db.collection(COLLECTION).doc(id);
   if (!(await ref.get()).exists) return false;
   await ref.delete();

@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router } from '../lib/router.js';
 import { requireAdmin } from '../lib/auth.js';
 import { rateLimit } from '../lib/rateLimit.js';
 import { createMessage, deleteMessage, listMessages, setMessageRead } from '../store/messageStore.js';

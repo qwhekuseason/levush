@@ -1,5 +1,5 @@
 import 'dotenv/config';
-import express from 'express';
+import express, { type NextFunction, type Request, type Response } from 'express';
 import cors from 'cors';
 import { firebaseReady } from './lib/firebaseAdmin.js';
 import { initProducts } from './store/productStore.js';
@@ -14,9 +14,14 @@ import alertsRouter from './routes/alerts.js';
 import reviewsRouter from './routes/reviews.js';
 
 const app = express();
+app.disable('x-powered-by');
 
-app.use(cors({ origin: process.env.CLIENT_ORIGIN ?? 'http://localhost:5173' }));
-app.use(express.json({ limit: '6mb' }));
+// The storefront calls the API from its own origin, which needs no CORS. Only an
+// explicitly configured origin (or the Vite dev server locally) is allowed cross-origin.
+app.use(cors({ origin: process.env.CLIENT_ORIGIN ?? (process.env.VERCEL ? false : 'http://localhost:5173') }));
+// Product saves can carry inline images; every other endpoint takes small JSON only.
+app.use('/api/products', express.json({ limit: '6mb' }));
+app.use(express.json({ limit: '100kb' }));
 
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', firestore: firebaseReady ? 'connected' : 'memory-mode' });
@@ -35,6 +40,17 @@ app.use('/api', seoRouter);
 app.use(seoRouter);
 
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found.' }));
+
+// Central error handler: malformed or oversized JSON gets a 4xx, anything else a
+// generic 500. Never send stack traces or internal messages to the client.
+app.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
+  const e = err as { type?: string; status?: number };
+  if (e?.type === 'entity.parse.failed') return res.status(400).json({ error: 'The request body isn’t valid JSON.' });
+  if (e?.type === 'entity.too.large') return res.status(413).json({ error: 'The request is too large.' });
+  console.error(`[api] ${req.method} ${req.path} failed:`, err);
+  if (res.headersSent) return;
+  res.status(500).json({ error: 'Something went wrong. Please try again.' });
+});
 
 initProducts().catch((e) => console.warn('[products] seed skipped:', e?.message));
 

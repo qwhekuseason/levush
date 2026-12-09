@@ -40,6 +40,11 @@ export function normalizeCode(code: string): string {
   return code.trim().toUpperCase();
 }
 
+/** Coupon codes are 3–32 of A–Z, 0–9, _ and - (anything else can't exist). */
+export function isCouponCode(code: string): boolean {
+  return /^[A-Z0-9_-]{3,32}$/.test(normalizeCode(code));
+}
+
 /**
  * Bring any stored coupon (including the old `{ used: boolean, email: 'public' }`
  * shape, which was single-use) up to the current schema.
@@ -119,13 +124,13 @@ export function evaluateCoupon(
 }
 
 export async function findCoupon(code: string): Promise<Coupon | null> {
-  if (!normalizeCode(code)) return null;
+  if (!isCouponCode(code)) return null;
   const snap = await couponRef(code).get();
   return snap.exists ? normalizeCoupon(snap.data()!) : null;
 }
 
 export async function customerRedemptions(code: string, email: string | null | undefined): Promise<number> {
-  if (!email) return 0;
+  if (!email || !isCouponCode(code)) return 0;
   const snap = await redemptionsOf(code).where('email', '==', email.trim().toLowerCase()).get();
   return snap.size;
 }
@@ -142,6 +147,7 @@ export async function listPublicCoupons(): Promise<Coupon[]> {
 }
 
 export async function deleteCoupon(code: string): Promise<boolean> {
+  if (!isCouponCode(code)) return false;
   const ref = couponRef(code);
   if (!(await ref.get()).exists) return false;
   await db.recursiveDelete(ref);
@@ -219,6 +225,7 @@ export async function createCoupon(input: CouponInput): Promise<Coupon> {
 
 /** Update everything except the code itself and the usage counter. */
 export async function updateCoupon(code: string, input: CouponInput): Promise<Coupon | null> {
+  if (!isCouponCode(code)) return null;
   // Transactional so an edit can't clobber a usedCount bumped by a concurrent order.
   return db.runTransaction(async (tx) => {
     const snap = await tx.get(couponRef(code));

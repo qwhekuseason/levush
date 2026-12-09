@@ -1,10 +1,11 @@
-import { Router } from 'express';
+import { Router } from '../lib/router.js';
 import { requireAdmin, resolveCaller } from '../lib/auth.js';
 import { rateLimit } from '../lib/rateLimit.js';
 import { getProductsByIds, isSoldOut } from '../store/productStore.js';
 import { findZone, getSettings, shippingFor } from '../store/settingsStore.js';
 import {
   CouponRejectedError,
+  ORDER_ID_RE,
   ORDER_STATUSES,
   placeOrder,
   listAllOrders,
@@ -17,7 +18,14 @@ import {
 
 const router = Router();
 
-router.post('/', async (req, res) => {
+// Anonymous checkout: cap how fast one address can create orders (spam, stock/coupon abuse).
+const orderLimit = rateLimit({
+  max: 10,
+  windowMs: 10 * 60_000,
+  message: 'You’ve placed several orders in a short time. Please wait a few minutes or reach us on WhatsApp.',
+});
+
+router.post('/', orderLimit, async (req, res) => {
   const { items, email, couponCode, shippingAddress, paymentMethod, deliveryZoneId } = req.body ?? {};
   const settings = await getSettings();
 
@@ -75,8 +83,10 @@ router.post('/', async (req, res) => {
       });
     }
     subtotal += product.price * quantity;
-    // Inline data-URL images can be tens of KB each; keep orders lean.
-    const image = raw.image && !String(raw.image).startsWith('data:') ? String(raw.image) : undefined;
+    // Picture from the catalogue, never from the request (it is shown in the admin
+    // screen). Inline data-URL images can be tens of KB each; keep orders lean.
+    const catalogueImage = colorway?.image ?? product.colorways[0]?.image;
+    const image = catalogueImage && !catalogueImage.startsWith('data:') ? catalogueImage : undefined;
     validItems.push({
       productId: product.id,
       name: product.name,
@@ -134,7 +144,7 @@ const trackLimit = rateLimit({
 router.post('/track', trackLimit, async (req, res) => {
   const id = String(req.body?.id ?? '').trim();
   const phone = String(req.body?.phone ?? '');
-  if (!/^LV-[A-Z0-9]{8}$/i.test(id) || !phone.trim()) {
+  if (!ORDER_ID_RE.test(id.toUpperCase()) || !phone.trim()) {
     return res.status(400).json({ error: 'Enter your order number (e.g. LV-1A2B3C4D) and the phone number you ordered with.' });
   }
   const order = await trackOrder(id, phone);

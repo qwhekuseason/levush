@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { db } from '../lib/firebaseAdmin.js';
-import { couponRef, evaluateCoupon, normalizeCoupon, redemptionsOf } from './couponStore.js';
+import { isDocId } from '../lib/router.js';
+import { couponRef, evaluateCoupon, isCouponCode, normalizeCoupon, redemptionsOf } from './couponStore.js';
 
 export interface OrderItem {
   productId: string;
@@ -21,6 +22,9 @@ export interface ShippingAddress {
 }
 
 export type OrderStatus = 'received' | 'paid' | 'shipped' | 'cancelled';
+/** Order numbers look like LV-1A2B3C4D. */
+export const ORDER_ID_RE = /^LV-[A-Z0-9]{8}$/;
+
 export const ORDER_STATUSES: OrderStatus[] = ['received', 'paid', 'shipped', 'cancelled'];
 
 export interface Order {
@@ -85,6 +89,7 @@ export async function placeOrder(
     let appliedCode: string | null = null;
 
     if (couponCode) {
+      if (!isCouponCode(couponCode)) throw new CouponRejectedError('That coupon code doesn’t exist.');
       const ref = couponRef(couponCode);
       const snap = await tx.get(ref);
       if (!snap.exists) throw new CouponRejectedError('That coupon code doesn’t exist.');
@@ -138,6 +143,7 @@ export async function updateOrder(
   id: string,
   patch: { status?: OrderStatus; customerNote?: string }
 ): Promise<Order | null> {
+  if (!isDocId(id)) return null;
   const ref = db.collection(COLLECTION).doc(id);
   return db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
@@ -163,7 +169,9 @@ const lastDigits = (phone: string) => String(phone ?? '').replace(/\D/g, '').sli
  */
 /** The full order, but only if `phone` matches the one used at checkout. */
 export async function getOrderForCustomer(id: string, phone: string): Promise<Order | null> {
-  const snap = await db.collection(COLLECTION).doc(id.trim().toUpperCase()).get();
+  const orderId = String(id ?? '').trim().toUpperCase();
+  if (!ORDER_ID_RE.test(orderId)) return null;
+  const snap = await db.collection(COLLECTION).doc(orderId).get();
   if (!snap.exists) return null;
   const o = snap.data() as Order;
   const given = lastDigits(phone);

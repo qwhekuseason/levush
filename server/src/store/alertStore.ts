@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { db } from '../lib/firebaseAdmin.js';
+import { isDocId } from '../lib/router.js';
 import { toWhatsAppDigits } from './settingsStore.js';
 
 /** A customer waiting for a sold-out colour/size to come back. */
@@ -38,6 +39,7 @@ export async function listAlerts(): Promise<StockAlert[]> {
 }
 
 export async function markAlertNotified(id: string, notified: boolean): Promise<StockAlert | null> {
+  if (!isDocId(id)) return null;
   const ref = db.collection(COLLECTION).doc(id);
   const snap = await ref.get();
   if (!snap.exists) return null;
@@ -47,6 +49,7 @@ export async function markAlertNotified(id: string, notified: boolean): Promise<
 }
 
 export async function deleteAlert(id: string): Promise<boolean> {
+  if (!isDocId(id)) return false;
   const ref = db.collection(COLLECTION).doc(id);
   if (!(await ref.get()).exists) return false;
   await ref.delete();
